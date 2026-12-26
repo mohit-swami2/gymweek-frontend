@@ -45,7 +45,6 @@ export function LoginPage() {
       </form>
       <div className="ua-links">
         <p>New to GymWeek? <Link to="/auth/register">{content.registerLink || 'Create account'}</Link></p>
-        <p><Link to="/admin/login">{content.adminLink || 'Login as Admin'}</Link></p>
       </div>
     </AuthLayout>
   );
