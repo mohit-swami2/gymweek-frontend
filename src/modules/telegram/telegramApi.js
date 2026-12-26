@@ -2,7 +2,33 @@ import { API_BASE_URL } from '../../config/api.js';
 
 export const telegramWebApp = () => window.Telegram?.WebApp;
 
-export async function tgApi(path, { method = 'GET', body, mini = false, blob = false } = {}) {
+const pendingWellness = new Map();
+
+export async function tgApi(path, options = {}) {
+  const { method = 'GET', mini = false, blob = false } = options;
+  if (method !== 'GET') {
+    pendingWellness.clear();
+    try {
+      return await requestTelegram(path, options);
+    } finally {
+      pendingWellness.clear();
+    }
+  }
+  if (!['/wellness', '/status', '/checkins'].includes(path) || blob) return requestTelegram(path, options);
+  const identity = mini ? telegramWebApp()?.initData || '' : localStorage.getItem('gymweek_user_token') || '';
+  const key = JSON.stringify([path, mini, identity]);
+  let pending = pendingWellness.get(key);
+  if (!pending) {
+    pending = requestTelegram(path, options).finally(() => {
+      if (pendingWellness.get(key) === pending) pendingWellness.delete(key);
+    });
+    pendingWellness.set(key, pending);
+  }
+  const result = await pending;
+  return typeof structuredClone === 'function' ? structuredClone(result) : result;
+}
+
+async function requestTelegram(path, { method = 'GET', body, mini = false, blob = false } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (mini) {
     headers['X-Telegram-Init-Data'] = telegramWebApp()?.initData || '';

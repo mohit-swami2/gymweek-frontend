@@ -1,3 +1,4 @@
+import { WellnessCard } from '../telegram/WellnessCard.jsx';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -56,23 +57,37 @@ export function DashboardView() {
     const weekStart = getMondayOfWeek();
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 6);
+    const from = toLocalDateString(weekStart);
+    const to = toLocalDateString(weekEnd);
+    const fallback = () => {
     return Promise.all([
-      fitnessApi.getSummary(),
-      fitnessApi.getCurrentPlan(),
-      fitnessApi.getVolumeProgress({ range: '4w', groupBy: 'week' }),
-      fitnessApi.getTodaySession(),
-      fitnessApi.getTodaySessionSummary(),
-      fitnessApi.getStreak(),
-      fitnessApi.getAdherence({ range: '4w' }),
-      fitnessApi.getSessions({ limit: 5, sortBy: 'sessionDate', sortOrder: 'desc', status: 'completed' }),
-      fitnessApi.getPRs({ limit: 4 }),
-      fitnessApi.getSessions({
-        from: toLocalDateString(weekStart),
-        to: toLocalDateString(weekEnd),
-        status: 'completed',
-        limit: 50,
-      }),
-    ]).then(([sumRes, planRes, volRes, sessionRes, summaryRes, streakRes, adhRes, recentRes, prRes, weekRes]) => {
+          fitnessApi.getSummary(),
+          fitnessApi.getCurrentPlan(),
+          fitnessApi.getVolumeProgress({ range: '4w', groupBy: 'week' }),
+          fitnessApi.getTodaySession(),
+          fitnessApi.getTodaySessionSummary(),
+          fitnessApi.getStreak(),
+          fitnessApi.getAdherence({ range: '4w' }),
+          fitnessApi.getSessions({ limit: 5, sortBy: 'sessionDate', sortOrder: 'desc', status: 'completed' }),
+          fitnessApi.getPRs({ limit: 4 }),
+          fitnessApi.getSessions({
+            from: toLocalDateString(weekStart),
+            to: toLocalDateString(weekEnd),
+            status: 'completed',
+            limit: 50,
+          }),
+        ]);
+    };
+    return fitnessApi.getDashboard({ from, to })
+      .then((res) => {
+        const d = res.data[0];
+        return [d.summary, d.plan, d.volume, d.todaySession, d.todaySummary, d.streak, d.adherence, d.recentSessions, d.prs, d.weekSessions];
+      })
+      .catch((err) => {
+        if (err.status === 404) return fallback();
+        throw err;
+      })
+      .then(([sumRes, planRes, volRes, sessionRes, summaryRes, streakRes, adhRes, recentRes, prRes, weekRes]) => {
       setSummary(sumRes.data[0]);
       setPlan(planRes.data[0] || null);
       setVolumeData(volRes.data[0]?.data || []);
@@ -327,6 +342,8 @@ export function DashboardView() {
           </div>
         ))}
       </div>
+
+      <WellnessCard />
 
       <div className="dashboard-detail-grid">
         <div className="card dashboard-insight">

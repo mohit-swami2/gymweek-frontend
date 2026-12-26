@@ -5,6 +5,7 @@ import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { ProfileSkeleton } from './ProfileSkeleton.jsx';
 import { TelegramSettings } from '../telegram/TelegramSettings.jsx';
+import { WellnessCard } from '../telegram/WellnessCard.jsx';
 import './profile.css';
 
 const GOALS = [
@@ -121,6 +122,7 @@ export function ProfileView() {
         </button>
       </div>
       <TelegramSettings />
+      <WellnessCard />
     </div>
   );
 }

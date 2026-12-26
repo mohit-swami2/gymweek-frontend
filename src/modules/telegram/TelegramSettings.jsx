@@ -86,7 +86,7 @@ export function TelegramSettings() {
         <div className="tg-settings__icon"><Send size={20} /></div>
         <div>
           <h2>Telegram Coach</h2>
-          <p>Get your daily workout and log it directly in Telegram.</p>
+          <p>Get workouts, greetings, and wellness reminders throughout the day in Telegram.</p>
         </div>
         {status?.connected && <span className="tg-connected">Connected</span>}
       </div>
@@ -103,7 +103,7 @@ export function TelegramSettings() {
           <ol className="tg-steps">
             <li>Click Connect Telegram.</li>
             <li>Tap Start in Telegram, then confirm your account.</li>
-            <li>Receive your daily plan and log workouts from the chat.</li>
+            <li>Receive workouts, water reminders, and healthy habit tips throughout the day.</li>
           </ol>
           <button type="button" className="tg-primary" onClick={connect} disabled={busy || authMeta?.isImpersonating}>
             <Send size={16} /> Connect Telegram
@@ -137,6 +137,24 @@ export function TelegramSettings() {
           <label className="tg-check"><input type="checkbox" checked={form.followUpEnabled} onChange={(e) => set('followUpEnabled', e.target.checked)} /> Remind me if my workout is unfinished</label>
           <label className="tg-check"><input type="checkbox" checked={form.weeklyEnabled} onChange={(e) => set('weeklyEnabled', e.target.checked)} /> Send weekly report on Sunday at 20:30</label>
           <label className="tg-check"><input type="checkbox" checked={form.restDaysEnabled} onChange={(e) => set('restDaysEnabled', e.target.checked)} /> Send messages on rest days</label>
+          <fieldset className="tg-wellness-options">
+            <legend>All-day wellness reminders</legend>
+            <label className="tg-check"><input type="checkbox" checked={form.wellnessEnabled !== false} onChange={(e) => set('wellnessEnabled', e.target.checked)} /> Send wellness reminders throughout the day</label>
+            <p className="tg-muted">From 07:00 to 22:00 in your timezone. Send /schedule to the bot to see every reminder.</p>
+            <div className="tg-grid">
+              {[
+                ['greetingsEnabled', 'Morning and good night greetings'],
+                ['hydrationEnabled', 'Drinking water and energy'],
+                ['mealsEnabled', 'Breakfast, lunch, and dinner'],
+                ['movementEnabled', 'Walking, warm-up, and stretching'],
+              ].map(([key, label]) => (
+                <label key={key} className="tg-check">
+                  <input type="checkbox" checked={form[key] !== false} disabled={form.wellnessEnabled === false} onChange={(e) => set(key, e.target.checked)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="tg-row">
             <button type="button" className="tg-primary" disabled={busy} onClick={save}>Save Telegram settings</button>
             <button type="button" className="tg-secondary" disabled={busy} onClick={() => run(() => tgApi('/send-today', { method: 'POST', body: {} }), 'Today’s plan sent to Telegram')}>Send today’s plan now</button>

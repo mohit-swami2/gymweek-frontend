@@ -58,12 +58,21 @@ export function ProgressView() {
   const loadData = useCallback(async (volRange) => {
     setLoading(true);
     try {
-      const [volRes, prRes, sumRes, adhRes] = await Promise.all([
-        fitnessApi.getVolumeProgress({ range: volRange, groupBy: 'week' }),
-        fitnessApi.getPRs({ limit: 12 }),
-        fitnessApi.getSummary(),
-        fitnessApi.getAdherence({ range: volRange }),
-      ]);
+      let results;
+      try {
+        const res = await fitnessApi.getProgressOverview({ range: volRange });
+        const d = res.data[0];
+        results = [d.volume, d.prs, d.summary, d.adherence];
+      } catch (err) {
+        if (err.status !== 404) throw err;
+        results = await Promise.all([
+          fitnessApi.getVolumeProgress({ range: volRange, groupBy: 'week' }),
+          fitnessApi.getPRs({ limit: 12 }),
+          fitnessApi.getSummary(),
+          fitnessApi.getAdherence({ range: volRange }),
+        ]);
+      }
+      const [volRes, prRes, sumRes, adhRes] = results;
       setVolumeData(volRes.data[0]?.data || []);
       const prList = prRes.data[0]?.prs || [];
       setPrs(prList);

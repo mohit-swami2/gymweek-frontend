@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Flame } from 'lucide-react';
 import { tgApi } from './telegramApi.js';
 import { DetailedWorkout } from './DetailedWorkout.jsx';
+import { WellnessCard } from './WellnessCard.jsx';
 import './telegram.css';
 
 function loadTelegramScript() {
@@ -150,6 +151,8 @@ export function TelegramMiniApp() {
                 </>
               ) : <p className="tg-muted">{day.day?.isRestDay ? 'Take time to recover today.' : 'No workout is planned for this day.'}</p>}
             </section>
+
+            {day.date === day.today && <WellnessCard mini />}
 
             {day.date === day.today && (
               <section className="tg-card">

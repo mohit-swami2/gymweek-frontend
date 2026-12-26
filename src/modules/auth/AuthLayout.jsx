@@ -2,16 +2,16 @@ import { Link } from 'react-router-dom';
 import { Dumbbell } from 'lucide-react';
 import './auth-layout.css';
 
-export function AuthLayout({ title, subtitle, children }) {
+export function AuthLayout({ title, subtitle, children, compact = false }) {
   return (
-    <div className="auth-layout">
+    <div className={`auth-layout${compact ? ' auth-layout--compact' : ''}`}>
       <div className="auth-layout__bg" aria-hidden>
         <div className="auth-layout__grid" />
         <div className="auth-layout__orb auth-layout__orb--1" />
         <div className="auth-layout__orb auth-layout__orb--2" />
       </div>
       <div className="card auth-layout__card">
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '28px', textDecoration: 'none' }}>
+        <Link to="/" className="auth-layout__brand" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '28px', textDecoration: 'none' }}>
           <Dumbbell size={20} color="var(--color-primary)" />
           <span className="gymweek-logo">GYM<span>WEEK</span></span>
         </Link>

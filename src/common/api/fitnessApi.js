@@ -13,6 +13,8 @@ const downloadBlob = (blob, filename) => {
 
 export const fitnessApi = {
   // Dashboard
+  getDashboard: (params) => websiteApi.get('/progress/dashboard', { params }),
+  getProgressOverview: (params) => websiteApi.get('/progress/overview', { params }),
   getSummary: () => websiteApi.get('/progress/summary'),
   getStats: () => websiteApi.get('/users/stats'),
   getStreak: () => websiteApi.get('/checkins/streak'),
@@ -50,14 +52,15 @@ export const fitnessApi = {
   getMuscleGroups: () => websiteApi.get('/exercises/muscle-groups'),
   getExercises: (params) => websiteApi.get('/exercises', { params }),
   getAllExercises: async (params = {}) => {
-    const all = [];
-    let page = 1;
-    let totalPages = 1;
-    while (page <= totalPages) {
-      const res = await websiteApi.get('/exercises', { params: { ...params, page, limit: 200 } });
-      all.push(...(res.data || []));
-      totalPages = res.meta?.totalPages || 1;
-      page += 1;
+    const fetchPage = (page) => websiteApi.get('/exercises', { params: { ...params, page, limit: 200 } });
+    const first = await fetchPage(1);
+    const all = [...(first.data || [])];
+    const totalPages = first.meta?.totalPages || 1;
+    for (let page = 2; page <= totalPages; page += 3) {
+      const batch = [];
+      for (let n = page; n < page + 3 && n <= totalPages; n += 1) batch.push(fetchPage(n));
+      const results = await Promise.all(batch);
+      for (const res of results) all.push(...(res.data || []));
     }
     return all;
   },

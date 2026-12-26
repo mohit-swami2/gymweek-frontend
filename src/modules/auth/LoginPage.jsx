@@ -29,26 +29,23 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout title={section?.title || 'Sign In'} subtitle={section?.subtitle || 'Access your GymWeek workspace'}>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <input type="email" placeholder={content.emailPlaceholder || 'Email'} value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <PasswordInput placeholder={content.passwordPlaceholder || 'Password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <button type="submit" className="btn-primary" disabled={loading}>
+    <AuthLayout compact title={section?.title || 'Sign In'} subtitle={section?.subtitle || 'Access your GymWeek workspace'}>
+      <form onSubmit={handleSubmit} className="auth-layout__form" aria-busy={loading}>
+        <input type="email" name="email" autoComplete="email" aria-label={content.emailPlaceholder || 'Email'} placeholder={content.emailPlaceholder || 'Email'} value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <PasswordInput name="password" autoComplete="current-password" aria-label={content.passwordPlaceholder || 'Password'} placeholder={content.passwordPlaceholder || 'Password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <Link className="auth-layout__forgot" to="/auth/forgot-password">{content.forgotLink || 'Forgot password?'}</Link>
+        <button type="submit" className="btn-primary auth-layout__submit" disabled={loading}>
+          {loading && <span className="auth-layout__spinner" aria-hidden="true" />}
           {loading ? (content.submitLoading || 'Signing in...') : (content.submitLabel || 'Sign In')}
         </button>
       </form>
-      <p style={{ marginTop: '16px', fontSize: '0.875rem', color: 'var(--muted-foreground)', textAlign: 'center' }}>
-        <Link to="/auth/forgot-password">{content.forgotLink || 'Forgot password?'}</Link>
-        {' · '}
+      <p className="auth-layout__switch">
+        New to GymWeek?{' '}
         <Link to="/auth/register">{content.registerLink || 'Create account'}</Link>
       </p>
-      <Link
-        to="/admin/login"
-        className="btn-secondary"
-        style={{ display: 'block', marginTop: '16px', textAlign: 'center', textDecoration: 'none', padding: '12px' }}
-      >
-        {content.adminLink || 'Login as Admin'}
-      </Link>
+      <div className="auth-layout__footer">
+        <Link to="/admin/login">{content.adminLink || 'Login as Admin'}</Link>
+      </div>
     </AuthLayout>
   );
 }

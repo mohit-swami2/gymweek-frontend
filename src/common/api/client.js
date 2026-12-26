@@ -37,8 +37,46 @@ const createClient = (baseURL, tokenKey) => {
       if (res.config.responseType === 'blob') return res.data;
       return parseResponse(res.data);
     },
-    (error) => Promise.reject(new Error(error.response?.data?.message || error.message))
+    (error) => {
+      const err = new Error(error.response?.data?.message || error.message);
+      err.status = error.response?.status;
+      return Promise.reject(err);
+    }
   );
+
+  // Share only simultaneous identical reads. Completed responses are never cached.
+  const pending = new Map();
+  const originalGet = client.get.bind(client);
+  const clone = (value) => (typeof structuredClone === 'function' ? structuredClone(value) : value);
+
+  client.get = (url, config = {}) => {
+    if (config.responseType || config.signal || config.cancelToken
+        || url.includes('/quotes/random') || url.includes('/plans/week')) {
+      return originalGet(url, config);
+    }
+    const token = localStorage.getItem(tokenKey) || '';
+    const key = JSON.stringify([token, url, config.params || null, config.headers || null]);
+    let request = pending.get(key);
+    if (!request) {
+      request = originalGet(url, config).finally(() => {
+        if (pending.get(key) === request) pending.delete(key);
+      });
+      pending.set(key, request);
+    }
+    return request.then(clone);
+  };
+
+  for (const method of ['post', 'put', 'patch', 'delete']) {
+    const original = client[method].bind(client);
+    client[method] = async (...args) => {
+      pending.clear();
+      try {
+        return await original(...args);
+      } finally {
+        pending.clear();
+      }
+    };
+  }
 
   return client;
 };
