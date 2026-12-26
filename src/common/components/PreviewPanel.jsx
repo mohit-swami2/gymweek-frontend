@@ -1,13 +1,16 @@
+import { isLightBackground } from '../../context/themeConstants.js';
+
 export function PreviewPanel({ title = 'Live Preview', children, panel = 'website', themeColors = null, fontStyle = null }) {
+  const light = themeColors?.background ? isLightBackground(themeColors.background) : false;
   const scopedStyle = themeColors ? {
     '--color-primary': themeColors.primary,
     '--color-secondary': themeColors.secondary,
     '--color-background': themeColors.background,
     '--color-surface': themeColors.surface,
     '--color-accent': themeColors.accent,
-    '--color-text': themeColors.background === '#f8fafc' || themeColors.background === '#f1f5f9' ? '#0f172a' : '#f0f0f0',
-    '--color-text-muted': themeColors.background === '#f8fafc' || themeColors.background === '#f1f5f9' ? '#64748b' : '#a3a3a3',
-    '--color-border': 'rgba(255,255,255,0.08)',
+    '--color-text': light ? '#0f172a' : '#f0f0f0',
+    '--color-text-muted': light ? '#64748b' : '#a3a3a3',
+    '--color-border': light ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.08)',
     '--primary': themeColors.primary,
     '--background': themeColors.background,
     '--card': themeColors.surface,

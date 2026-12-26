@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Quote } from 'lucide-react';
 import { adminApi } from '../../common/api/client.js';
-import { DataTable } from '../../common/components/DataTable.jsx';
 import { Modal } from '../../common/components/Modal.jsx';
 import { AdminPageShell } from './AdminPageShell.jsx';
 import { StatusBadge } from '../../common/components/StatusBadge.jsx';
@@ -115,53 +114,12 @@ export function QuotesManagement() {
     }
   };
 
-  const columns = [
-    {
-      key: 'text',
-      label: 'Quote',
-      render: (row) => (
-        <div className="quotes-table__text">
-          <Quote size={14} className="quotes-table__icon" aria-hidden />
-          <span>&ldquo;{row.text}&rdquo;</span>
-        </div>
-      ),
-    },
-    { key: 'author', label: 'Author' },
-    {
-      key: 'category',
-      label: 'Category',
-      render: (row) => <span className="quotes-table__cat">{row.category}</span>,
-    },
-    {
-      key: 'isActive',
-      label: 'Status',
-      render: (row) => <StatusBadge status={row.isActive ? 'active' : 'inactive'} />,
-    },
-    {
-      key: 'createdAt',
-      label: 'Added',
-      render: (row) => formatDate(row.createdAt),
-    },
-    {
-      key: 'actions',
-      label: '',
-      render: (row) => (
-        <div className="quotes-table__actions" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="btn-icon" title="Edit quote" onClick={() => openEdit(row)}>
-            <Pencil size={15} />
-          </button>
-          <button type="button" className="btn-icon btn-icon--danger" title="Delete quote" onClick={(e) => handleDelete(row, e)}>
-            <Trash2 size={15} />
-          </button>
-        </div>
-      ),
-    },
-  ];
-
   return (
     <div className="admin-page-root">
       <AdminPageShell
         title="Motivational Quotes"
+        description="Manage the words that encourage members on workout sheets and check-ins."
+        sectionTitle="Quote library"
         loading={loading}
         meta={meta}
         onPageChange={setPage}
@@ -172,38 +130,71 @@ export function QuotesManagement() {
         )}
         filters={(
           <div className="quotes-filters">
-            <input
-              type="search"
-              placeholder="Search quotes or authors…"
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            />
-            <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
-              <option value="">All categories</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
-              <option value="">All status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-            <select value={sortOrder} onChange={(e) => { setSortOrder(e.target.value); setPage(1); }}>
-              <option value="desc">Newest first</option>
-              <option value="asc">Oldest first</option>
-            </select>
+            <label className="admin-filter-field">
+              <span>Search</span>
+              <input
+                type="search"
+                placeholder="Search quotes or authors…"
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              />
+            </label>
+            <label className="admin-filter-field">
+              <span>Category</span>
+              <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
+                <option value="">All categories</option>
+                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            <label className="admin-filter-field">
+              <span>Status</span>
+              <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                <option value="">All status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+            <label className="admin-filter-field">
+              <span>Sort</span>
+              <select value={sortOrder} onChange={(e) => { setSortOrder(e.target.value); setPage(1); }}>
+                <option value="desc">Newest first</option>
+                <option value="asc">Oldest first</option>
+              </select>
+            </label>
           </div>
         )}
       >
         <p className="quotes-page__hint">
           Used on workout sheets, check-ins, and exports. {meta.total ?? 0} quotes in library.
         </p>
-        <DataTable
-          compact
-          columns={columns}
-          data={items}
-          onRowClick={openEdit}
-          emptyMessage="No quotes match your filters"
-        />
+        {items.length ? (
+          <div className="admin-content-grid">
+            {items.map((row, i) => (
+              <article key={row._id} className={`card admin-content-card admin-content-card--${i % 4}`}>
+                <div className="admin-content-card__top">
+                  <span className="admin-iconbox"><Quote size={18} aria-hidden /></span>
+                  <StatusBadge status={row.isActive ? 'active' : 'inactive'} />
+                </div>
+                <blockquote className="admin-quote-card__text">&ldquo;{row.text}&rdquo;</blockquote>
+                <div className="admin-content-card__bottom">
+                  <div>
+                    <strong>{row.author || 'Unknown'}</strong>
+                    <small className="admin-content-card__date">Added {formatDate(row.createdAt)}</small>
+                    <span className="quotes-table__cat">{row.category}</span>
+                  </div>
+                  <div className="admin-table-actions">
+                    <button type="button" className="btn-icon admin-action-edit" title="Edit quote" aria-label="Edit quote" onClick={() => openEdit(row)}>
+                      <Pencil size={15} />
+                    </button>
+                    <button type="button" className="btn-danger" title="Delete quote" aria-label="Delete quote" onClick={(e) => handleDelete(row, e)}>
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : <div className="data-table-empty">No quotes match your filters</div>}
       </AdminPageShell>
 
       <Modal

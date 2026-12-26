@@ -18,7 +18,7 @@ export function DataTable({ columns, data, onRowClick, emptyMessage = 'No record
         <tbody role="rowgroup">
           {data.map((row, i) => (
             <tr
-              key={row._id || i}
+              key={row._id || row.id || i}
               role="row"
               onClick={() => onRowClick?.(row)}
               className={onRowClick ? 'data-table__row--clickable' : undefined}
@@ -27,7 +27,7 @@ export function DataTable({ columns, data, onRowClick, emptyMessage = 'No record
                 <td
                   key={col.key}
                   role="cell"
-                  data-label={typeof col.label === 'string' ? col.label : ''}
+                  data-label={typeof col.label === 'string' && col.label ? col.label : (['actions', 'action'].includes(col.key) ? 'Actions' : '')}
                   className={['actions', 'action'].includes(col.key) ? 'data-table__actions' : undefined}
                 >
                   <div className="data-table__value">

@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { RefreshCw, Eye, Trash2, Mail, MessageSquare, Clock, CheckCircle2, Check } from 'lucide-react';
 import { adminApi } from '../../common/api/client.js';
 import { DataTable } from '../../common/components/DataTable.jsx';
-import { Modal } from '../../common/components/Modal.jsx';
 import { AdminPageShell } from './AdminPageShell.jsx';
 import { StatusBadge } from '../../common/components/StatusBadge.jsx';
+import { AdminPerson, AdminStats, formatAdminDate } from './AdminUI.jsx';
 
-const STATUS_OPTIONS = ['pending', 'in_progress', 'fulfilled'];
+const STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'fulfilled', label: 'Fulfilled' },
+];
 
 export function ContactsManagement() {
   const [items, setItems] = useState([]);
@@ -16,44 +21,71 @@ export function ContactsManagement() {
   const [selected, setSelected] = useState(null);
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState('pending');
-  const [modalOpen, setModalOpen] = useState(false);
+  const [counts, setCounts] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [saving, setSaving] = useState(false);
+  const detailRef = useRef(null);
+  const requestRef = useRef(0);
 
   const fetchContacts = async () => {
+    const request = ++requestRef.current;
     setLoading(true);
     try {
-      const res = await adminApi.get('/contacts', { params: { page, limit: 10 } });
-      setItems(res.data);
+      const [res, ...totals] = await Promise.all([
+        adminApi.get('/contacts', {
+          params: { page, limit: 10, search: search || undefined, status: statusFilter || undefined },
+        }),
+        ...[undefined, 'pending', 'in_progress', 'fulfilled'].map((s) =>
+          adminApi.get('/contacts', { params: { page: 1, limit: 1, status: s } }).catch(() => null)
+        ),
+      ]);
+      if (request !== requestRef.current) return;
+      setItems(res.data || []);
       setMeta(res.meta);
+      if (totals.every(Boolean)) {
+        setCounts({
+          total: totals[0].meta.total,
+          pending: totals[1].meta.total,
+          in_progress: totals[2].meta.total,
+          fulfilled: totals[3].meta.total,
+        });
+      }
     } catch (err) {
-      toast.error(err.message);
+      if (request === requestRef.current) toast.error(err.message);
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   };
 
-  useEffect(() => { fetchContacts(); }, [page]);
+  useEffect(() => { fetchContacts(); }, [page, search, statusFilter]);
+
+  useEffect(() => {
+    if (selected?._id) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [selected?._id]);
 
   const openDetail = (row) => {
     setSelected(row);
     setNotes(row.adminNotes || '');
     setStatus(row.status);
-    setModalOpen(true);
   };
 
-  const closeModal = () => {
-    setModalOpen(false);
+  const closeDetail = () => {
     setSelected(null);
   };
 
   const handleSave = async () => {
-    if (!selected) return;
+    if (!selected || saving) return;
+    setSaving(true);
     try {
       await adminApi.patch(`/contacts/${selected._id}`, { status, adminNotes: notes });
       toast.success('Contact updated');
-      closeModal();
+      closeDetail();
       fetchContacts();
     } catch (err) {
       toast.error(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -62,7 +94,9 @@ export function ContactsManagement() {
     try {
       await adminApi.delete(`/contacts/${id}`);
       toast.success('Deleted');
-      fetchContacts();
+      if (selected?._id === id) closeDetail();
+      if (items.length === 1 && page > 1) setPage(page - 1);
+      else fetchContacts();
     } catch (err) {
       toast.error(err.message);
     }
@@ -72,28 +106,71 @@ export function ContactsManagement() {
     <div className="admin-page-root">
       <AdminPageShell
         title="Contact Inquiries"
+        description="Read messages from your community and keep track of every conversation."
+        sectionTitle="Inbox"
         loading={loading}
         meta={meta}
         onPageChange={setPage}
+        actions={(
+          <button type="button" className="btn-secondary" onClick={fetchContacts} disabled={loading}>
+            <RefreshCw size={16} /> Refresh
+          </button>
+        )}
+        summary={counts && (
+          <AdminStats items={[
+            { label: 'Total inquiries', value: counts.total, description: 'All messages', icon: Mail },
+            { label: 'New', value: counts.pending, description: 'Awaiting review', icon: MessageSquare, color: '#b69cff' },
+            { label: 'In progress', value: counts.in_progress, description: 'Being handled', icon: Clock, color: '#ffab66' },
+            { label: 'Resolved', value: counts.fulfilled, description: 'Closed conversations', icon: CheckCircle2, color: '#65c8ff' },
+          ]} />
+        )}
+        filters={(
+          <div className="users-filters-grid users-filters-grid--contacts">
+            <div className="users-filters-grid__search">
+              <label htmlFor="contacts-search">Search</label>
+              <input id="contacts-search" placeholder="Name, email, or message..." value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            </div>
+            <div>
+              <label htmlFor="contacts-filter-status">Status</label>
+              <select id="contacts-filter-status" value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                <option value="">All status</option>
+                {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </div>
+          </div>
+        )}
       >
         <DataTable
           compact
           columns={[
-            { key: 'name', label: 'Name' },
-            { key: 'email', label: 'Email' },
+            { key: 'name', label: 'Name', render: (r) => <AdminPerson name={r.name} subtitle={r.email} /> },
+            {
+              key: 'subject',
+              label: 'Subject',
+              render: (r) => <span className="admin-message-excerpt">{r.subject || r.message || '—'}</span>,
+            },
+            { key: 'createdAt', label: 'Date', render: (r) => formatAdminDate(r.createdAt) },
             { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
-            { key: 'createdAt', label: 'Date', render: (r) => new Date(r.createdAt).toLocaleDateString() },
             {
               key: 'actions',
-              label: '',
+              label: 'Actions',
               render: (r) => (
-                <button
-                  type="button"
-                  className="btn-danger"
-                  onClick={(e) => { e.stopPropagation(); handleDelete(r._id); }}
-                >
-                  Delete
-                </button>
+                <div className="admin-table-actions" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" className="btn-icon admin-action-view" title="View inquiry" aria-label="View inquiry" onClick={() => openDetail(r)}>
+                    <Eye size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-danger"
+                    title="Delete inquiry"
+                    aria-label="Delete inquiry"
+                    onClick={(e) => { e.stopPropagation(); handleDelete(r._id); }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               ),
             },
           ]}
@@ -102,41 +179,43 @@ export function ContactsManagement() {
         />
       </AdminPageShell>
 
-      <Modal
-        open={modalOpen}
-        onClose={closeModal}
-        title={selected ? selected.name : 'Contact inquiry'}
-        size="md"
-        backdrop="blue"
-      >
-        {selected && (
-          <>
-            <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 16, lineHeight: 1.6 }}>
-              {selected.message}
-            </p>
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: 20 }}>
-              {selected.email}
-            </p>
-            <div className="admin-form">
-              <div className="admin-form__field">
-                <label htmlFor="contact-status">Status</label>
-                <select id="contact-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-                  {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+      {selected && (
+        <section ref={detailRef} className="card admin-contact-detail" aria-label="Contact inquiry">
+          <div className="admin-card-head"><h2>Contact inquiry</h2><StatusBadge status={selected.status} /></div>
+          <div className="admin-contact-detail__grid">
+            <div className="admin-contact-detail__message">
+              <AdminPerson name={selected.name} subtitle={selected.email} />
+              {selected.subject && <h3>{selected.subject}</h3>}
+              <p>{selected.message}</p>
+              <small>{formatAdminDate(selected.createdAt)}</small>
+            </div>
+            <div>
+              <div className="admin-form">
+                <div className="admin-form__field">
+                  <label htmlFor="contact-status">Status</label>
+                  <select id="contact-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+                    {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  </select>
+                </div>
+                <div className="admin-form__field">
+                  <label htmlFor="contact-notes">Admin notes</label>
+                  <textarea id="contact-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                </div>
               </div>
-              <div className="admin-form__field">
-                <label htmlFor="contact-notes">Admin notes</label>
-                <textarea id="contact-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <div className="admin-form__actions">
+                <button type="button" className="btn-danger" onClick={() => handleDelete(selected._id)}>
+                  <Trash2 size={14} /> Delete
+                </button>
+                <div className="admin-form__spacer" />
+                <button type="button" className="btn-secondary" onClick={closeDetail}>Cancel</button>
+                <button type="button" className="btn-primary" onClick={handleSave} disabled={saving}>
+                  <Check size={14} /> {saving ? 'Saving...' : 'Save'}
+                </button>
               </div>
             </div>
-            <div className="admin-form__actions">
-              <div style={{ flex: 1 }} />
-              <button type="button" className="btn-secondary" onClick={closeModal}>Cancel</button>
-              <button type="button" className="btn-primary" onClick={handleSave}>Save</button>
-            </div>
-          </>
-        )}
-      </Modal>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, CalendarDays, ClipboardList, TrendingUp, User, LogOut, Zap, Dumbbell, History } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, ClipboardList, TrendingUp, User, LogOut, Flame, Dumbbell, History } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
+import { STREAK_EVENT } from './streakEvents.js';
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -16,8 +17,29 @@ export function Sidebar({ activeView, onNavigate }) {
   const [streak, setStreak] = useState(user?.currentStreak || 0);
 
   useEffect(() => {
-    fitnessApi.getStreak().then((res) => setStreak(res.data[0]?.currentStreak || 0)).catch(() => {});
-  }, []);
+    let cancelled = false;
+    let request = 0;
+    const refresh = (event) => {
+      const id = ++request;
+      if (typeof event?.detail?.currentStreak === 'number') {
+        setStreak(event.detail.currentStreak);
+      }
+      fitnessApi.getStreak()
+        .then((res) => {
+          if (!cancelled && id === request) setStreak(res.data[0]?.currentStreak || 0);
+        })
+        .catch(() => {});
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    refresh();
+    window.addEventListener(STREAK_EVENT, refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(STREAK_EVENT, refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [activeView]);
 
   return (
     <aside className="user-sidebar">
@@ -29,20 +51,20 @@ export function Sidebar({ activeView, onNavigate }) {
       </div>
 
       <div className="user-sidebar__streak">
-        <Zap size={16} color="var(--color-primary)" />
+        <Flame size={23} />
         <div>
           <div style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, color: 'var(--color-primary)' }}>
             {streak} DAY STREAK
           </div>
-          <div style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)' }}>Keep it up!</div>
+          <div style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)' }}>{streak > 0 ? "You're on fire. Keep it up!" : 'Check in to start your streak'}</div>
         </div>
       </div>
 
-      <nav className="user-sidebar__nav">
+      <nav className="user-sidebar__nav" aria-label="Training navigation">
         {navItems.map(({ id, label, icon: Icon }) => {
           const active = activeView === id;
           return (
-            <button key={id} type="button" onClick={() => onNavigate(id)} style={{
+            <button key={id} type="button" aria-current={active ? 'page' : undefined} onClick={() => onNavigate(id)} style={{
               display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px',
               borderRadius: '8px', border: active ? '1px solid rgba(200,255,0,0.2)' : '1px solid transparent',
               background: active ? 'rgba(200,255,0,0.1)' : 'transparent',
@@ -56,6 +78,11 @@ export function Sidebar({ activeView, onNavigate }) {
         })}
       </nav>
 
+      <div className="user-sidebar__motivation">
+        <Dumbbell size={22} />
+        <strong>Every rep counts.</strong>
+        <p>Show up for yourself. Progress follows consistency.</p>
+      </div>
       <div className="user-sidebar__footer">
         <button type="button" onClick={() => onNavigate('profile')} style={{
           display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', width: '100%',
@@ -63,12 +90,12 @@ export function Sidebar({ activeView, onNavigate }) {
           background: activeView === 'profile' ? 'rgba(200,255,0,0.1)' : 'transparent',
           color: activeView === 'profile' ? 'var(--color-primary)' : 'var(--muted-foreground)', cursor: 'pointer',
         }}>
-          <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <User size={14} />
+          <div className="user-sidebar__avatar" aria-hidden="true">
+            {user?.name ? user.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : <User size={14} />}
           </div>
           <div style={{ textAlign: 'left' }}>
             <div style={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--foreground)' }}>{user?.name}</div>
-            <div style={{ fontSize: '0.68rem' }}>Profile</div>
+            <div style={{ fontSize: '0.68rem' }}>View profile</div>
           </div>
         </button>
         <button type="button" onClick={logout} style={{

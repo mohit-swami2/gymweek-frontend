@@ -8,6 +8,7 @@ const preset = (id, name, colors, fontStyle = 'Barlow', themeMode = 'dark') => (
 
 export const THEME_PRESETS = {
   website: [
+    preset('website-unified', 'Unified GymWeek', { primary: '#c8ff00', secondary: '#111111', background: '#080908', surface: '#121411', accent: '#ff4d00' }, 'Barlow'),
     preset('web-sage', 'Sage Studio', { primary: '#7eb09a', secondary: '#111520', background: '#0a0c12', surface: '#141820', accent: '#9b8ec4' }, 'Inter'),
     preset('web-ocean', 'Ocean Breeze', { primary: '#38bdf8', secondary: '#0f172a', background: '#020617', surface: '#0f172a', accent: '#22d3ee' }, 'Inter'),
     preset('web-sunset', 'Sunset Glow', { primary: '#fb923c', secondary: '#1c1917', background: '#0c0a09', surface: '#1c1917', accent: '#f472b6' }, 'Poppins'),
@@ -20,6 +21,7 @@ export const THEME_PRESETS = {
     preset('web-midnight', 'Midnight Blue', { primary: '#60a5fa', secondary: '#1e3a5f', background: '#0a1628', surface: '#0f2744', accent: '#818cf8' }, 'Inter'),
   ],
   user: [
+    preset('user-unified', 'Unified GymWeek', { primary: '#c8ff00', secondary: '#111111', background: '#080908', surface: '#121411', accent: '#ff4d00' }, 'Barlow'),
     preset('user-neon', 'Neon Lime', { primary: '#c8ff00', secondary: '#1a1a1a', background: '#080808', surface: '#111111', accent: '#ff4d00' }),
     preset('user-cyber', 'Cyber Blue', { primary: '#00d4ff', secondary: '#1a1a2e', background: '#0a0a14', surface: '#12121f', accent: '#ff006e' }, 'Barlow'),
     preset('user-blood', 'Blood & Iron', { primary: '#ef4444', secondary: '#1f1f1f', background: '#0a0a0a', surface: '#141414', accent: '#f97316' }),
@@ -32,6 +34,7 @@ export const THEME_PRESETS = {
     preset('user-royal', 'Royal Flush', { primary: '#818cf8', secondary: '#312e81', background: '#0f0a1a', surface: '#1e1b4b', accent: '#c084fc' }),
   ],
   admin: [
+    preset('admin-unified', 'Unified GymWeek', { primary: '#c8ff00', secondary: '#111111', background: '#080908', surface: '#121411', accent: '#ff4d00' }, 'Barlow'),
     preset('admin-blue', 'Classic Blue', { primary: '#3b82f6', secondary: '#1e293b', background: '#0f172a', surface: '#1e293b', accent: '#10b981' }, 'Inter'),
     preset('admin-slate', 'Slate Pro', { primary: '#6366f1', secondary: '#334155', background: '#0f172a', surface: '#1e293b', accent: '#22d3ee' }, 'Inter'),
     preset('admin-teal', 'Teal Dashboard', { primary: '#14b8a6', secondary: '#134e4a', background: '#042f2e', surface: '#134e4a', accent: '#2dd4bf' }, 'Inter'),

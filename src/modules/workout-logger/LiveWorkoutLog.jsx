@@ -8,6 +8,7 @@ import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { ExerciseMedia, getExerciseMediaUrls } from './ExerciseMedia.jsx';
 import { DAY_KEYS } from './BulkWorkoutLog.jsx';
 import { saveLiveDraft, loadLiveDraft, clearLiveDraft } from './liveDraftStore.js';
+import { notifyStreakUpdated } from '../user-dashboard/streakEvents.js';
 import './workout-log.css';
 
 function muscleLabel(ex) {
@@ -175,6 +176,7 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
       await fitnessApi.logSession(session._id, { exerciseLogs: session.exerciseLogs });
       const res = await fitnessApi.finishSession(session._id, { mood: 'good' });
       const result = res.data[0];
+      notifyStreakUpdated();
       if (result.newPRs?.length) toast.success(`New PR! ${result.newPRs.length} record(s) broken!`);
       if (result.badgesEarned?.length) toast.success(`Badge earned: ${result.badgesEarned.map((b) => b.name).join(', ')}`);
       toast.success('Workout complete!');
@@ -263,7 +265,7 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
       return (
         <div className="workout-log-panel">
           <motion.div className="workout-log__empty card workout-log__empty--session workout-log__empty--done" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <CheckCircle2 class='make-it-mid' size={48} color="var(--color-primary)" />
+            <CheckCircle2 className='make-it-mid' size={48} color="var(--color-primary)" />
             <h2 style={{textAlign: 'center'}}>Today&apos;s workout done</h2>
             <p style={{textAlign: 'center'}}>
               You already logged {todayCompleted.dayOfWeek}&apos;s session
@@ -333,11 +335,11 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
   }
 
   return (
-    <div className="workout-log-panel">
-      <div className="workout-log__hero">
+    <div className="workout-log-panel workout-log-panel--live">
+      <div className="workout-log__hero card">
         <div>
           <span className="workout-log__session-badge">LIVE · SESSION {session.sessionNumber || 1}</span>
-          <h1 className="workout-log__title">{dayFocus || 'Today\'s Workout'}</h1>
+          <h2 className="workout-log__title">{dayFocus || 'Today\'s Workout'}</h2>
           <p className="workout-log__subtitle">Tap each set when completed</p>
         </div>
         <div className="workout-log__timer">
@@ -345,6 +347,24 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
             {Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}
           </div>
           <div className="workout-log__timer-meta">{totalVolume.toLocaleString()} kg</div>
+        </div>
+      </div>
+
+      <div className="live-stats">
+        <div className="card live-stat">
+          <span>Completed sets</span>
+          <strong>{progress.done} / {progress.total}</strong>
+          <small>{progress.pct}% of your workout</small>
+        </div>
+        <div className="card live-stat">
+          <span>Volume</span>
+          <strong>{totalVolume.toLocaleString()}</strong>
+          <small>kg lifted</small>
+        </div>
+        <div className="card live-stat">
+          <span>Current exercise</span>
+          <strong>{logs.length ? String(activeExIndex + 1).padStart(2, '0') : '—'}</strong>
+          <small>of {logs.length} exercises</small>
         </div>
       </div>
 
@@ -360,6 +380,8 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
         </div>
       )}
 
+      <div className="live-layout">
+      <div className="live-layout__main">
       {activeExercise && (
         <div className="workout-log__now card">
           <div className="workout-log__now-label">Up now</div>
@@ -379,15 +401,16 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
         const { done, total, complete } = exerciseProgress(ex.setLogs);
         const isActive = exIndex === activeExIndex;
         return (
-          <div key={exIndex} ref={isActive ? activeRef : null} className={`workout-log__exercise${isActive ? ' workout-log__exercise--active' : ''}${complete ? ' workout-log__exercise--done' : ''}`}>
+          <div key={exIndex} id={`live-exercise-${exIndex}`} ref={isActive ? activeRef : null} className={`workout-log__exercise${isActive ? ' workout-log__exercise--active' : ''}${complete ? ' workout-log__exercise--done' : ''}`}>
             <div className="workout-log__exercise-head">
+              <span className="training-number" aria-hidden="true">{String(exIndex + 1).padStart(2, '0')}</span>
               <div className="workout-log__exercise-head-text">
                 <div className="workout-log__exercise-name">{name}</div>
                 <span className="workout-log__set-count">{done}/{total} sets</span>
               </div>
             </div>
             {(ex.setLogs || []).map((set, setIndex) => (
-              <button key={setIndex} type="button" className={`workout-log__set${set.completed ? ' workout-log__set--done' : ''}`} onClick={() => toggleSet(exIndex, setIndex)}>
+              <button key={setIndex} type="button" aria-pressed={Boolean(set.completed)} className={`workout-log__set${set.completed ? ' workout-log__set--done' : ''}`} onClick={() => toggleSet(exIndex, setIndex)}>
                 <div className="workout-log__set-target">
                   <strong>Set {set.setIndex}</strong>
                   <span>{set.targetWeight ?? 0} kg × {set.targetReps ?? 0}</span>
@@ -402,6 +425,39 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
       <button type="button" className="btn-primary workout-log__finish" onClick={handleFinish} disabled={finishing}>
         {finishing ? 'Finishing…' : 'Finish Workout'}
       </button>
+      </div>
+      <aside className="live-layout__aside">
+        <div className="card live-overview">
+          <h2>Workout progress</h2>
+          <ul>
+            {logs.map((ex, i) => {
+              const p = exerciseProgress(ex.setLogs);
+              return (
+                <li key={i}>
+                  <button type="button" onClick={() => document.getElementById(`live-exercise-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                    <span className="training-number" aria-hidden="true">{p.complete ? <Check size={15} /> : String(i + 1).padStart(2, '0')}</span>
+                    <span className="live-overview__name">
+                      <strong>{ex.exerciseId?.name || `Exercise ${i + 1}`}</strong>
+                      <small>{p.done}/{p.total} sets</small>
+                    </span>
+                    <span className={`training-tag${p.complete ? '' : i === activeExIndex ? ' training-tag--orange' : ' training-tag--gray'}`}>
+                      {p.complete ? 'Done' : i === activeExIndex ? 'Now' : 'Next'}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="card live-focus">
+          <h2>Stay focused</h2>
+          <p>Complete one set at a time. Your changes are saved automatically.</p>
+          <div className="live-focus__actions">
+            <button type="button" className="btn-secondary" onClick={() => navigate('/history')}><History size={14} /> View history</button>
+          </div>
+        </div>
+      </aside>
+      </div>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Dumbbell, Trophy, Flame } from 'lucide-react';
+import { Dumbbell, Trophy, Flame, Check } from 'lucide-react';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { ProfileSkeleton } from './ProfileSkeleton.jsx';
 import { TelegramSettings } from '../telegram/TelegramSettings.jsx';
-import { WellnessCard } from '../telegram/WellnessCard.jsx';
+import { ProfileStreakAwards } from './ProfileStreakAwards.jsx';
+import { PageHero } from '../../common/components/PageHero.jsx';
 import './profile.css';
 
 const GOALS = [
@@ -38,6 +39,7 @@ export function ProfileView() {
           fitnessGoal: profRes.data[0]?.fitnessGoal || 'general',
         });
       })
+      .catch((err) => toast.error(err.message || 'Could not load your profile'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -57,72 +59,89 @@ export function ProfileView() {
 
   if (loading) return <ProfileSkeleton />;
 
+  const displayName = form.displayName || form.name || user?.name || 'Profile';
+  const goal = GOALS.find((g) => g.id === form.fitnessGoal);
+
   return (
     <div className="profile-page">
-      <h1 className="profile-page__title">Profile</h1>
+      <PageHero
+        eyebrow="Your GymWeek profile"
+        title={displayName}
+        description={`${user?.email || ''}${goal ? ` · Goal: ${goal.label}` : ''}`}
+        className="training-hero profile-page__hero"
+      />
 
-      <div className="card">
-        <div className="profile-hero">
-          <div className="profile-hero__avatar">
-            {user?.name?.charAt(0)?.toUpperCase()}
-          </div>
-          <div>
-            <h2 className="profile-hero__name">{form.displayName || form.name || user?.name}</h2>
-            <p className="profile-hero__email">{user?.email}</p>
-          </div>
-        </div>
-
-        {stats && (
-          <div className="profile-stats">
-            {[
-              { label: 'Workouts', value: stats.totalWorkouts, icon: Flame },
-              { label: 'Volume', value: `${(stats.totalVolume / 1000).toFixed(0)}K kg`, icon: Dumbbell },
-              { label: 'PRs', value: stats.prCount, icon: Trophy },
-            ].map(({ label, value, icon: Icon }) => (
-              <div key={label} className="profile-stat">
-                <Icon size={14} color="var(--color-accent)" style={{ marginBottom: 4 }} />
+      {stats && (
+        <div className="profile-stats">
+          {[
+            { label: 'Workouts', value: stats.totalWorkouts, icon: Flame },
+            { label: 'Volume', value: `${(stats.totalVolume / 1000).toFixed(0)}K kg`, icon: Dumbbell },
+            { label: 'Personal records', value: stats.prCount, icon: Trophy },
+          ].map(({ label, value, icon: Icon }) => (
+            <div key={label} className="profile-stat">
+              <span className="training-icon"><Icon size={20} /></span>
+              <div>
                 <div className="profile-stat__label">{label}</div>
                 <div className="profile-stat__value">{value}</div>
               </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="profile-layout">
+        <div className="card profile-details">
+          <div className="profile-hero">
+            <div className="profile-hero__avatar" aria-hidden="true">
+              {user?.name?.charAt(0)?.toUpperCase()}
+            </div>
+            <div>
+              <h2 className="profile-hero__name">Personal information</h2>
+              <p className="profile-hero__email">{user?.email}</p>
+            </div>
+          </div>
+
+          <div className="profile-form__grid">
+            {[
+              { key: 'name', label: 'Name', type: 'text' },
+              { key: 'displayName', label: 'Display Name', type: 'text' },
+              { key: 'age', label: 'Age', type: 'number' },
+              { key: 'height', label: 'Height (cm)', type: 'number' },
+              { key: 'weight', label: 'Weight (kg)', type: 'number' },
+            ].map(({ key, label, type }) => (
+              <div key={key} className="profile-form__field">
+                <label htmlFor={`profile-${key}`}>{label}</label>
+                <input id={`profile-${key}`} type={type} value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+              </div>
             ))}
           </div>
-        )}
 
-        {[
-          { key: 'name', label: 'Name', type: 'text' },
-          { key: 'displayName', label: 'Display Name', type: 'text' },
-          { key: 'age', label: 'Age', type: 'number' },
-          { key: 'height', label: 'Height (cm)', type: 'number' },
-          { key: 'weight', label: 'Weight (kg)', type: 'number' },
-        ].map(({ key, label, type }) => (
-          <div key={key} className="profile-form__field">
-            <label>{label}</label>
-            <input type={type} value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+          <div className="profile-form__field">
+            <span className="profile-form__label" id="profile-goal-label">Fitness Goal</span>
+            <div className="profile-form__goal-grid" role="group" aria-labelledby="profile-goal-label">
+              {GOALS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={form.fitnessGoal === g.id}
+                  className={`profile-form__goal-option${form.fitnessGoal === g.id ? ' profile-form__goal-option--active' : ''}`}
+                  onClick={() => setForm({ ...form, fitnessGoal: g.id })}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
           </div>
-        ))}
 
-        <div className="profile-form__field">
-          <label>Fitness Goal</label>
-          <div className="profile-form__goal-grid">
-            {GOALS.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                className={`profile-form__goal-option${form.fitnessGoal === g.id ? ' profile-form__goal-option--active' : ''}`}
-                onClick={() => setForm({ ...form, fitnessGoal: g.id })}
-              >
-                {g.label}
-              </button>
-            ))}
+          <div className="profile-form__actions">
+            <button type="button" className="btn-primary" onClick={handleSave} disabled={saving}>
+              <Check size={16} /> {saving ? 'Saving...' : 'Save Profile'}
+            </button>
           </div>
         </div>
-
-        <button type="button" className="btn-primary" onClick={handleSave} disabled={saving}>
-          {saving ? 'Saving...' : 'Save Profile'}
-        </button>
+        <TelegramSettings />
       </div>
-      <TelegramSettings />
-      <WellnessCard />
+      <ProfileStreakAwards />
     </div>
   );
 }

@@ -104,7 +104,7 @@ export function SelectWeekModal({ open, onClose, onConfirm, title = 'Select work
   ) : null;
 
   return (
-    <Modal open={open} onClose={onClose} title={title} size="md" scrollBody footer={footer}>
+    <Modal open={open} onClose={onClose} title={title} size="lg" scrollBody footer={footer}>
       <div className="week-select">
         {loading ? (
           <div className="week-select__loading">Loading configured weeks…</div>
@@ -137,13 +137,11 @@ export function SelectWeekModal({ open, onClose, onConfirm, title = 'Select work
                       onClick={() => {
                         setSelectedPlan(plan);
                         const days = getWorkoutDays(plan);
-                        if (days.length === 1) {
-                          setSelectedDay(days[0]);
-                          setStep('day');
-                        } else {
-                          setSelectedDay(null);
-                          setStep('day');
-                        }
+                        const today = toLocalDateString(new Date());
+                        const todayDay = days.find((d) => getDateForPlanDay(plan.weekStart, d.dayOfWeek) === today);
+                        setSelectedDay(todayDay || (days.length === 1 ? days[0] : null));
+                        setLoggedDays(new Set());
+                        setStep('day');
                       }}
                     >
                       <div className="week-select__card-main">
@@ -184,6 +182,7 @@ export function SelectWeekModal({ open, onClose, onConfirm, title = 'Select work
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: i * 0.05 }}
                         onClick={() => !isFuture && setSelectedDay(day)}
+                        aria-pressed={selectedDay?.dayOfWeek === day.dayOfWeek}
                         title={isFuture ? "You can't log a workout for a future day" : undefined}
                       >
                         <span className="week-select__day-label">{DAY_LABELS[day.dayOfWeek]}</span>
@@ -201,6 +200,19 @@ export function SelectWeekModal({ open, onClose, onConfirm, title = 'Select work
                     );
                   })}
                 </div>
+                {selectedDay && (
+                  <div className="week-select__preview">
+                    <h3>{selectedDay.focus || 'Workout'}</h3>
+                    <ul>
+                      {(selectedDay.plannedExercises || []).map((pe, i) => (
+                        <li key={pe._id || i}>
+                          <span>{pe.exerciseId?.name || 'Exercise'}</span>
+                          <small>{pe.sets?.length || 0} sets{pe.sets?.[0] ? ` · ${pe.sets[0].targetWeight ?? 0} kg × ${pe.sets[0].targetReps ?? 0}` : ''}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

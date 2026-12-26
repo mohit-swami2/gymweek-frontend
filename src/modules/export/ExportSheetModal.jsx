@@ -17,7 +17,13 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
 
   useEffect(() => {
     if (!open) return;
-    fitnessApi.getExportThemes().then((res) => setThemes(res.data || [])).catch(() => {});
+    fitnessApi.getExportThemes().then((res) => {
+      const available = res.data || [];
+      setThemes(available);
+      if (available.length) {
+        setTheme((current) => available.some((t) => t.slug === current) ? current : available[0].slug);
+      }
+    }).catch(() => {});
     fitnessApi.getCurrentPlan().then((res) => setPlan(res.data[0])).catch(() => {});
   }, [open]);
 
@@ -48,13 +54,14 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Download Workout Sheet">
-      <div className="export-modal">
+    <Modal open={open} onClose={onClose} title="Download Workout Sheet" size="xl" scrollBody>
+      <div className="export-modal export-modal--split">
+        <div className="export-modal__controls">
         <p className="export-modal__hint">Take this to the gym — no phone needed during training</p>
 
         <div className="export-modal__row">
-          <label>Scope</label>
-          <select value={scope} onChange={(e) => setScope(e.target.value)}>
+          <label htmlFor="export-sheet-scope">Scope</label>
+          <select id="export-sheet-scope" value={scope} onChange={(e) => setScope(e.target.value)}>
             <option value="day">Single day</option>
             <option value="week">Entire week</option>
           </select>
@@ -62,8 +69,8 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
 
         {scope === 'day' && (
           <div className="export-modal__row">
-            <label>Day</label>
-            <select value={dayOfWeek} onChange={(e) => setDayOfWeek(e.target.value)}>
+            <label htmlFor="export-sheet-day">Day</label>
+            <select id="export-sheet-day" value={dayOfWeek} onChange={(e) => setDayOfWeek(e.target.value)}>
               {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((d) => (
                 <option key={d} value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</option>
               ))}
@@ -80,6 +87,7 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
                 type="button"
                 className={`export-modal__theme${theme === t.slug ? ' export-modal__theme--active' : ''}`}
                 onClick={() => setTheme(t.slug)}
+                aria-pressed={theme === t.slug}
                 style={{ '--theme-accent': t.colors?.accent || '#6b7280' }}
                 title={t.description || t.name}
               >
@@ -90,12 +98,6 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
           </div>
         </div>
 
-        {sheetData && (
-          <div className="export-modal__preview" id="workout-sheet-print">
-            <WorkoutSheetPreview data={sheetData} themeSlug={theme} themes={themes} />
-          </div>
-        )}
-
         <div className="export-modal__actions">
           <button type="button" className="btn-primary" onClick={handleDownloadPdf} disabled={downloading}>
             <Download size={14} /> {downloading ? 'Generating…' : 'Download PDF'}
@@ -103,6 +105,13 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
           <button type="button" className="btn-secondary" onClick={handlePrint}>Print</button>
           <button type="button" className="btn-secondary" onClick={onClose}><X size={14} /> Close</button>
         </div>
+        </div>
+        {sheetData && (
+          <div className="export-modal__preview" id="workout-sheet-print">
+            <WorkoutSheetPreview data={sheetData} themeSlug={theme} themes={themes} />
+          </div>
+        )}
+
       </div>
     </Modal>
   );

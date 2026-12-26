@@ -17,7 +17,13 @@ export function ExportHistoryModal({ open, onClose }) {
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    fitnessApi.getExportThemes().then((res) => setThemes(res.data || [])).catch(() => {});
+    fitnessApi.getExportThemes().then((res) => {
+      const available = res.data || [];
+      setThemes(available);
+      if (available.length) {
+        setTheme((current) => available.some((t) => t.slug === current) ? current : available[0].slug);
+      }
+    }).catch(() => {});
     fitnessApi.getSessions({ status: 'completed', limit: 200, sortBy: 'sessionDate', sortOrder: 'desc' })
       .then((res) => setSessions(res.data || []))
       .catch((err) => toast.error(err.message))
@@ -80,8 +86,9 @@ export function ExportHistoryModal({ open, onClose }) {
     .reduce((sum, w) => sum + w.count, 0);
 
   return (
-    <Modal open={open} onClose={onClose} title="Export Workout History" scrollBody>
-      <div className="export-modal">
+    <Modal open={open} onClose={onClose} title="Export Workout History" size="lg" scrollBody>
+      <div className="export-modal export-modal--history">
+        <div className="export-history__main">
         <p className="export-modal__hint">
           Choose which weeks to include — the export combines all selected weeks into one PDF.
         </p>
@@ -110,6 +117,7 @@ export function ExportHistoryModal({ open, onClose }) {
                     type="button"
                     className={`export-history__week${isOn ? ' export-history__week--on' : ''}`}
                     onClick={() => toggleWeek(w.key)}
+                    aria-pressed={isOn}
                   >
                     <span className="export-history__week-check">
                       {isOn ? <CheckSquare size={16} /> : <Square size={16} />}
@@ -124,8 +132,8 @@ export function ExportHistoryModal({ open, onClose }) {
             </div>
 
             <div className="export-modal__row">
-              <label>Design theme</label>
-              <select value={theme} onChange={(e) => setTheme(e.target.value)}>
+              <label htmlFor="export-history-theme">Design theme</label>
+              <select id="export-history-theme" value={theme} onChange={(e) => setTheme(e.target.value)}>
                 {(themes.length ? themes : [{ slug: 'minimal', name: 'Minimal' }]).map((t) => (
                   <option key={t.slug} value={t.slug}>{t.name}</option>
                 ))}
@@ -145,6 +153,23 @@ export function ExportHistoryModal({ open, onClose }) {
           </button>
           <button type="button" className="btn-secondary" onClick={onClose}><X size={14} /> Close</button>
         </div>
+        </div>
+        {!loading && weeks.length > 0 && (
+          <aside className="export-history__preview" aria-label="Selected export summary">
+            <div className="export-history__preview-brand">GYMWEEK</div>
+            <h3>Workout history</h3>
+            <p>{selected.size} week{selected.size === 1 ? '' : 's'} · {totalSelectedSessions} session{totalSelectedSessions === 1 ? '' : 's'}</p>
+            <div className="export-history__preview-list">
+              {weeks.filter((w) => selected.has(w.key)).map((w) => (
+                <div key={w.key}>
+                  <strong>{formatWeekRange(w.start)}</strong>
+                  <span>{w.count} session{w.count === 1 ? '' : 's'} · {w.volume.toLocaleString()} kg</span>
+                </div>
+              ))}
+              {selected.size === 0 && <p>Select at least one week to include in your PDF.</p>}
+            </div>
+          </aside>
+        )}
       </div>
     </Modal>
   );

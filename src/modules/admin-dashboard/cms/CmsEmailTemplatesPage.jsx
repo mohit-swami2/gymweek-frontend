@@ -6,11 +6,15 @@ export function CmsEmailTemplatesPage() {
   return (
     <CmsCrudPage
       title="Email Templates"
+      description="Create consistent messages for account access and member communication."
+      sectionTitle="Templates"
+      addLabel="Add Template"
+      inlineEditor="email"
       api={emailTemplatesApi}
       emptyForm={{ key: '', name: '', subject: '', body: '<p>Hello {{name}}</p>', status: 'draft' }}
       columns={[
-        { key: 'key', label: 'Key' },
-        { key: 'name', label: 'Name' },
+        { key: 'name', label: 'Name', render: (r) => <strong>{r.name}</strong> },
+        { key: 'key', label: 'Key', render: (r) => <code className="admin-muted">{r.key}</code> },
         { key: 'subject', label: 'Subject' },
         { key: 'status', label: 'Status' },
       ]}

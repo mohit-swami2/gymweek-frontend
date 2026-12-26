@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, ChevronDown, ChevronUp, Download, Plus, SkipForward, Trash2, Trophy } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, Plus, SkipForward, Trash2, Trophy } from 'lucide-react';
+import { PageHero } from '../../common/components/PageHero.jsx';
+import { notifyStreakUpdated } from '../user-dashboard/streakEvents.js';
 import { tgApi, download } from './telegramApi.js';
 import { ExerciseMedia } from '../workout-logger/ExerciseMedia.jsx';
 
@@ -155,6 +157,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
       setSession(res.session);
       setResult(res);
       setReadOnly(true);
+      notifyStreakUpdated();
       toast.success('Workout saved to GymWeek');
       if (mini) window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
       onChanged?.();
@@ -230,24 +233,36 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
   }
 
   return (
-    <div className="tg-stack">
-      <div className="tg-topbar">
-        <button type="button" className="tg-back" onClick={back}>← Back</button>
-        {!readOnly && (
-          <span className={`tg-save tg-save--${saveState}`}>
-            {{ saved: '✓ Saved', pending: 'Unsaved changes', saving: 'Saving…', error: 'Save failed' }[saveState]}
-          </span>
+    <div className="tg-stack tg-detail">
+      <PageHero
+        className="training-hero"
+        eyebrow={`${session.date} · ${session.loggingMode === 'live' ? 'Live workout' : 'After gym'}`}
+        title={readOnly ? 'Workout complete' : session.status === 'completed' ? 'Edit workout' : 'Your workout'}
+        description="Track every set, your effort, and how the workout felt."
+        actions={(
+          <>
+            <button type="button" className="tg-back training-hero__primary" onClick={back}><ArrowLeft size={16} /> Back</button>
+            <button type="button" className="tg-secondary" onClick={pdf}><Download size={16} /> PDF report</button>
+          </>
         )}
-      </div>
+      />
 
-      <section className="tg-hero">
-        <div className="tg-eyebrow">{session.date} · {session.loggingMode === 'live' ? 'LIVE WORKOUT' : 'AFTER GYM'}</div>
-        <h1>{readOnly ? 'Workout complete' : session.status === 'completed' ? 'Edit workout' : 'Your workout'}</h1>
-        <div className="tg-progress"><span style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
+      <section className="tg-detail-overview" aria-label="Workout statistics">
         <div className="tg-metrics">
           <div><strong>{done}/{total}</strong><span>Sets done</span></div>
           <div><strong>{Math.round(volume).toLocaleString()}</strong><span>kg lifted</span></div>
           <div><strong>{total ? Math.round(done / total * 100) : 0}%</strong><span>Complete</span></div>
+          <div><strong>{session.durationMinutes ? `${session.durationMinutes} min` : '—'}</strong><span>Duration</span></div>
+        </div>
+        <div className="tg-topbar">
+          <div className="tg-progress" role="progressbar" aria-label="Workout completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={total ? Math.round(done / total * 100) : 0}>
+            <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+          </div>
+          {!readOnly && (
+            <span className={`tg-save tg-save--${saveState}`} role="status">
+              {{ saved: '✓ Saved', pending: 'Unsaved changes', saving: 'Saving…', error: 'Save failed' }[saveState]}
+            </span>
+          )}
         </div>
       </section>
 
@@ -271,6 +286,8 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
         </div>
       )}
 
+      <div className="tg-layout">
+      <div className="tg-stack tg-layout__main">
       {!readOnly && (
         <button type="button" className="tg-secondary" onClick={() => change((s) => {
           s.exerciseLogs.forEach((e) => {
@@ -403,7 +420,9 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
         );
       })}
 
-      <section className="tg-card">
+      </div>
+      <div className="tg-stack tg-layout__aside">
+      <section className="tg-card tg-summary">
         <h2>Workout summary</h2>
         <fieldset disabled={readOnly}>
           <div className="tg-label">How did it feel?</div>
@@ -455,10 +474,12 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
                   <button type="button" className="tg-secondary" onClick={() => setSkipping(false)}>Cancel</button>
                 </div>
               </div>
-            ) : <button type="button" className="tg-secondary" onClick={() => setSkipping(true)}>Skip entire workout</button>
+            ) : <button type="button" className="tg-secondary tg-danger" onClick={() => setSkipping(true)}>Skip entire workout</button>
           )}
         </>
       )}
+      </div>
+      </div>
     </div>
   );
 }

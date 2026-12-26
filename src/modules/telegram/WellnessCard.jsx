@@ -82,39 +82,32 @@ export function WellnessCard({ mini = false }) {
       {!data && !error && <p className="tg-muted">Loading wellness…</p>}
       {today && (
         <div className="tg-stack">
-          <div className="tg-wellness__stats">
-            <div><strong>{today.waterMl.toLocaleString()} ml</strong><span>Water today</span></div>
-            <div><strong>{today.steps.toLocaleString()}</strong><span>Steps today</span></div>
-            <div><strong>{today.habits.length}</strong><span>Habits logged</span></div>
-          </div>
-          <div>
-            <div className="tg-progress" role="progressbar" aria-label="Water intake" aria-valuemin={0} aria-valuemax={2000} aria-valuenow={Math.min(today.waterMl, 2000)}>
-              <span style={{ width: `${Math.min(100, today.waterMl / 20)}%` }} />
-            </div>
-            <p className="tg-muted tg-wellness__hint">Suggested goal: 2,000 ml. Adjust to your thirst and personal needs.</p>
-          </div>
+          <div className="tg-wellness__layout">
+            <div className="tg-wellness__water">
+              <div className="tg-water-stat">
+                <div><span>Water today</span><strong>{today.waterMl.toLocaleString()} <small>ml</small></strong></div>
+                <div className="tg-water-bottle" aria-hidden="true">
+                  <div className="tg-water-bottle__body">
+                    <span style={{ height: `${Math.min(100, today.waterMl / 20)}%` }} />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div className="tg-progress" role="progressbar" aria-label="Water intake" aria-valuemin={0} aria-valuemax={2000} aria-valuenow={Math.min(today.waterMl, 2000)}>
+                  <span style={{ width: `${Math.min(100, today.waterMl / 20)}%` }} />
+                </div>
+                <p className="tg-muted tg-wellness__hint">Suggested goal: 2,000 ml. Adjust to your thirst and personal needs.</p>
+              </div>
           <div className="tg-row">
             <button type="button" className="tg-primary" disabled={busy} onClick={() => act('w', 250)}><Droplets size={15} /> +250 ml</button>
             <button type="button" className="tg-primary" disabled={busy} onClick={() => act('w', 500)}><Droplets size={15} /> +500 ml</button>
             <button type="button" className="tg-secondary" disabled={busy || !today.waterMl} onClick={() => act('u')}>Undo water</button>
           </div>
 
-          <div>
-            <p className="tg-muted tg-wellness__hint">Today’s habits</p>
-            <div className="tg-row">
-              {HABITS.map(([id, label]) => {
-                const done = today.habits.includes(label);
-                return (
-                  <button key={id} type="button" className={`tg-secondary${done ? ' tg-wellness__done' : ''}`}
-                    disabled={busy || done} aria-pressed={done} onClick={() => act('h', id)}>
-                    {done ? '✓ ' : ''}{label}
-                  </button>
-                );
-              })}
             </div>
-          </div>
-
-          <div className="tg-wellness__fields">
+            <div className="tg-wellness__side">
+              <div className="tg-wellness__stats">
+                <div className="tg-wellness__steps"><strong>{today.steps.toLocaleString()}</strong><span>Steps today</span>
             {editingSteps ? (
               <form className="tg-row" onSubmit={(e) => {
                 e.preventDefault();
@@ -132,6 +125,10 @@ export function WellnessCard({ mini = false }) {
                 setEditingSteps(true);
               }}>Log steps</button></div>
             )}
+                </div>
+                <div className="tg-wellness__habits-count"><strong>{today.habits.length}</strong><span>Habits logged</span></div>
+              </div>
+              <div className="tg-wellness__fields tg-wellness__energy">
             <label className="tg-label">Energy
               <select value={today.energy || ''} disabled={busy} onChange={(e) => act('e', e.target.value)}>
                 <option value="" disabled>Select energy</option>
@@ -140,6 +137,23 @@ export function WellnessCard({ mini = false }) {
                 <option value="great">Great</option>
               </select>
             </label>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p className="tg-muted tg-wellness__hint">Today’s habits</p>
+            <div className="tg-row">
+              {HABITS.map(([id, label]) => {
+                const done = today.habits.includes(label);
+                return (
+                  <button key={id} type="button" className={`tg-secondary${done ? ' tg-wellness__done' : ''}`}
+                    disabled={busy || done} aria-pressed={done} onClick={() => act('h', id)}>
+                    {done ? '✓ ' : ''}{label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <details className="tg-details">

@@ -165,6 +165,7 @@ export function ExercisePickerModal({
             <Search size={16} />
             <input
               type="search"
+              aria-label="Search exercises"
               placeholder="Search by name, equipment, or movement..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}

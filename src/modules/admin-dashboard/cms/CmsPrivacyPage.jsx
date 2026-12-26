@@ -6,6 +6,11 @@ export function CmsPrivacyPage() {
   return (
     <CmsCrudPage
       title="Privacy Policy"
+      description="Edit the published document and preview what visitors will see."
+      sectionTitle="Documents"
+      addLabel="Add Document"
+      inlineEditor="legal"
+      publicPath="/privacy"
       api={privacyApi}
       emptyForm={{ title: 'Privacy Policy', slug: 'privacy-policy', content: '<h1>Privacy Policy</h1><p>Content here...</p>', version: '1.0', status: 'draft' }}
       columns={[

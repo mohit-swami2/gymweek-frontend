@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Flame } from 'lucide-react';
+import { Flame, Dumbbell, LayoutDashboard } from 'lucide-react';
+import { PageHero } from '../../common/components/PageHero.jsx';
+import { notifyStreakUpdated } from '../user-dashboard/streakEvents.js';
 import { tgApi } from './telegramApi.js';
 import { DetailedWorkout } from './DetailedWorkout.jsx';
 import { WellnessCard } from './WellnessCard.jsx';
@@ -85,6 +87,7 @@ export function TelegramMiniApp() {
     setBusy(true);
     try {
       await tgApi('/checkin', { method: 'POST', mini: true, body: { note } });
+      notifyStreakUpdated();
       await load(day.date);
       toast.success('Check-in saved');
     } catch (err) { toast.error(err.message); }
@@ -94,7 +97,9 @@ export function TelegramMiniApp() {
   return (
     <div className="tg-page">
       <main className="tg-container">
-        <div className="tg-brand">GYM<span>WEEK</span> <small>COACH</small></div>
+        <header className="tg-navbar">
+          <div className="tg-brand"><span className="tg-brand__icon"><Dumbbell size={19} /></span>GYM<span className="tg-brand__accent">WEEK</span> <small>COACH</small></div>
+        </header>
         {error && (
           <div className="tg-error" role="alert">
             <span>{error}</span>
@@ -109,12 +114,20 @@ export function TelegramMiniApp() {
           }} />
         ) : day && (
           <div className="tg-stack">
-            <section className="tg-hero">
-              <div className="tg-eyebrow">{day.date}</div>
-              <h1>Hi, {day.user.name}</h1>
-              <p><Flame size={16} /> {day.user.currentStreak} day streak</p>
-            </section>
+            <PageHero
+              className="training-hero"
+              eyebrow={day.date}
+              title={`Hi, ${day.user.name}`}
+              description={`${day.user.currentStreak} day streak · Let’s make today count.`}
+              actions={day.date === day.today && !day.checkIn ? (
+                <button type="button" className="tg-primary training-hero__primary" disabled={busy} onClick={checkIn}>
+                  <Flame size={16} /> Mark streak
+                </button>
+              ) : null}
+            />
 
+            <div className="tg-layout">
+            <div className="tg-stack">
             <section className="tg-card">
               <h2>{day.day?.isRestDay ? 'Rest & recovery' : day.day?.focus || 'Today’s workout'}</h2>
               {day.session ? (
@@ -154,8 +167,10 @@ export function TelegramMiniApp() {
 
             {day.date === day.today && <WellnessCard mini />}
 
+            </div>
+            <div className="tg-stack tg-layout__aside">
             {day.date === day.today && (
-              <section className="tg-card">
+              <section className="tg-card tg-checkin">
                 <h2>{day.checkIn ? '✓ Checked in today' : 'Daily check-in'}</h2>
                 <label className="tg-label">Check-in note (optional)
                   <textarea rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="How are you feeling today?" />
@@ -165,6 +180,8 @@ export function TelegramMiniApp() {
                 </button>
               </section>
             )}
+            </div>
+            </div>
           </div>
         )}
       </main>
@@ -189,7 +206,10 @@ export function WebsiteDetailedWorkout() {
   return (
     <div className="tg-page">
       <main className="tg-container">
-        <div className="tg-brand">GYM<span>WEEK</span> <small>DETAILED LOG</small></div>
+        <header className="tg-navbar">
+          <div className="tg-brand"><span className="tg-brand__icon"><Dumbbell size={19} /></span>GYM<span className="tg-brand__accent">WEEK</span> <small>DETAILED LOG</small></div>
+          {!session && <button type="button" className="tg-secondary" onClick={() => navigate('/dashboard')}><LayoutDashboard size={15} /> Go to dashboard</button>}
+        </header>
         {error && (
           <div className="tg-error">
             {error}

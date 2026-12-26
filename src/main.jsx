@@ -8,6 +8,7 @@ import { AdminAuthProvider } from './modules/auth/AdminAuthContext.jsx';
 import { Toaster } from './common/components/Toaster.jsx';
 import './index.css';
 import './responsive.css';
+import './premium-ui.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -23,3 +24,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 );
+import './common/components/page-hero.css';
+import './unified-website.css';
+import './unified-training.css';
+import './unified-admin.css';

@@ -1,3 +1,4 @@
+
 /** React Router `to` for nav links — hash anchors always route via home. */
 export function navLinkTo(href) {
   if (!href) return '/';
@@ -9,9 +10,11 @@ export function navLinkTo(href) {
 
 export function scrollToSection(hash) {
   if (!hash) return;
-  const id = hash.replace(/^#/, '');
+  let id = hash.replace(/^#/, '');
+  try { id = decodeURIComponent(id); } catch { /* Use the original anchor. */ }
   const el = document.getElementById(id);
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }
 }

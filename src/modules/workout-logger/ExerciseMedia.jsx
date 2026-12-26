@@ -34,6 +34,7 @@ export function ExerciseMedia({ exercise, alt, variant = 'card', autoPlay = true
   const urls = getExerciseMediaUrls(exercise);
   const [frame, setFrame] = useState(0);
   const [ready, setReady] = useState(false);
+  const [failedSrc, setFailedSrc] = useState(null);
 
   useEffect(() => {
     setFrame(0);
@@ -60,7 +61,7 @@ export function ExerciseMedia({ exercise, alt, variant = 'card', autoPlay = true
     return () => clearInterval(id);
   }, [autoPlay, urls.length, ready]);
 
-  if (!urls.length) {
+  if (!urls.length || failedSrc === urls[frame]) {
     return (
       <div className={`workout-log__media workout-log__media--${variant} workout-log__media--empty`}>
         <Dumbbell size={variant === 'hero' || variant === 'picker-full' ? 28 : 18} aria-hidden />
@@ -79,6 +80,7 @@ export function ExerciseMedia({ exercise, alt, variant = 'card', autoPlay = true
             src={urls[frame]}
             alt={alt}
             className="workout-log__media-img"
+            onError={() => setFailedSrc(urls[frame])}
             initial={{ opacity: 0, scale: 1.02 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}

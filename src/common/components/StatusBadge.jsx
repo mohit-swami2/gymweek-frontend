@@ -5,13 +5,15 @@ const STATUS_LABELS = {
   pending: 'Pending',
   in_progress: 'In Progress',
   fulfilled: 'Fulfilled',
+  completed: 'Completed',
   active: 'Active',
   restricted: 'Restricted',
   inactive: 'Inactive',
 };
 
 export function StatusBadge({ status }) {
-  const key = (status || 'draft').toLowerCase().replace(' ', '_');
+  const raw = (status || 'draft').replace(/([a-z])([A-Z])/g, '$1_$2');
+  const key = raw.toLowerCase().replace(' ', '_');
   const cls = `badge badge-${key}`;
   return <span className={cls}>{STATUS_LABELS[key] || status}</span>;
 }

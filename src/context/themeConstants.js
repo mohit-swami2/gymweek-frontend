@@ -27,16 +27,50 @@ export const DEFAULT_THEMES = {
   },
   admin: {
     targetPanel: 'admin',
-    fontStyle: 'Inter',
+    fontStyle: 'Barlow',
     themeMode: 'dark',
     colors: {
-      primary: '#3b82f6',
-      secondary: '#1e293b',
-      background: '#0f172a',
-      surface: '#1e293b',
-      accent: '#10b981',
+      primary: '#c8ff00',
+      secondary: '#111111',
+      background: '#080908',
+      surface: '#121411',
+      accent: '#ff4d00',
     },
   },
+};
+
+const LEGACY_ADMIN_COLORS = {
+  primary: '#3b82f6',
+  secondary: '#1e293b',
+  background: '#0f172a',
+  surface: '#1e293b',
+  accent: '#10b981',
+};
+
+// The unified admin redesign. Classic Blue saved after this point is an explicit choice.
+const ADMIN_REDESIGN_AT = Date.parse('2026-12-26T12:00:00.000Z');
+
+export const normalizeAdminTheme = (theme) => {
+  if (!theme || theme.targetPanel !== 'admin' || !theme.colors) return theme;
+  const colors = theme.colors;
+  const isLegacy = Object.keys(LEGACY_ADMIN_COLORS).every(
+    (key) => String(colors[key] || '').toLowerCase() === LEGACY_ADMIN_COLORS[key]
+  );
+  if (!isLegacy) return theme;
+  if ((theme.fontStyle || 'Inter') !== 'Inter' || (theme.themeMode || 'dark') !== 'dark') return theme;
+
+  const created = Date.parse(theme.createdAt || '');
+  const updated = Date.parse(theme.updatedAt || '');
+  const explicitlySaved = Number.isFinite(updated) && updated >= ADMIN_REDESIGN_AT
+    && (!Number.isFinite(created) || updated > created);
+  if (explicitlySaved) return theme;
+
+  return {
+    ...theme,
+    fontStyle: DEFAULT_THEMES.admin.fontStyle,
+    themeMode: DEFAULT_THEMES.admin.themeMode,
+    colors: { ...DEFAULT_THEMES.admin.colors },
+  };
 };
 
 export const resolvePanel = (pathname) => {
@@ -65,15 +99,20 @@ export const isLightBackground = (hex) => {
 
 export const getThemeForPanel = (themes, panel) => {
   if (panel === 'website') return null;
-  return themes.find((t) => t.targetPanel === panel) || DEFAULT_THEMES[panel];
+  const theme = themes.find((t) => t.targetPanel === panel) || DEFAULT_THEMES[panel];
+  return panel === 'admin' ? normalizeAdminTheme(theme) : theme;
 };
 
 export const mergeThemesWithDefaults = (apiThemes = []) => {
   const byPanel = Object.fromEntries((apiThemes || []).map((t) => [t.targetPanel, t]));
-  return Object.keys(DEFAULT_THEMES).map((panel) => byPanel[panel] || DEFAULT_THEMES[panel]);
+  return Object.keys(DEFAULT_THEMES).map((panel) => {
+    const theme = byPanel[panel] || DEFAULT_THEMES[panel];
+    return panel === 'admin' ? normalizeAdminTheme(theme) : theme;
+  });
 };
 
-export const applyThemeToDocument = (theme, panel) => {
+export const applyThemeToDocument = (inputTheme, panel) => {
+  const theme = panel === 'admin' ? normalizeAdminTheme(inputTheme) : inputTheme;
   if (!theme || panel === 'website') return;
   const root = document.documentElement;
   const colors = theme.colors || DEFAULT_THEMES[panel]?.colors || {};
@@ -103,6 +142,18 @@ export const applyThemeToDocument = (theme, panel) => {
   root.style.setProperty('--foreground', light ? '#0f172a' : '#f0f0f0');
   root.style.setProperty('--muted-foreground', light ? '#64748b' : '#a3a3a3');
   root.style.setProperty('--border', light ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)');
+
+  if (panel === 'admin') {
+    root.style.setProperty('--primary-foreground', isLightBackground(colors.primary || '#c8ff00') ? '#10130b' : '#ffffff');
+    root.style.setProperty('--color-border', light ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)');
+    root.style.setProperty('color-scheme', light ? 'light' : 'dark');
+    root.dataset.adminPrimary = isLightBackground(colors.primary || '#c8ff00') ? 'light' : 'dark';
+  } else if (root.dataset.panel === 'admin') {
+    root.style.removeProperty('--primary-foreground');
+    root.style.removeProperty('--color-border');
+    root.style.removeProperty('color-scheme');
+    delete root.dataset.adminPrimary;
+  }
 
   root.dataset.panel = panel;
   root.dataset.theme = mode;

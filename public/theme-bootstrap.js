@@ -7,9 +7,9 @@
   var DEFAULTS = {
     admin: {
       targetPanel: 'admin',
-      fontStyle: 'Inter',
+      fontStyle: 'Barlow',
       themeMode: 'dark',
-      colors: { primary: '#3b82f6', secondary: '#1e293b', background: '#0f172a', surface: '#1e293b', accent: '#10b981' },
+      colors: { primary: '#c8ff00', secondary: '#111111', background: '#080908', surface: '#121411', accent: '#ff4d00' },
     },
     user: {
       targetPanel: 'user',
@@ -34,8 +34,23 @@
     themes = [];
   }
 
-  var theme = themes.find(function (t) { return t.targetPanel === panel; }) || DEFAULTS[panel];
+  if (!Array.isArray(themes)) themes = [];
+  var theme = themes.find(function (t) { return t && t.targetPanel === panel; }) || DEFAULTS[panel];
   if (!theme) return;
+
+  if (panel === 'admin' && theme.colors) {
+    var legacy = { primary: '#3b82f6', secondary: '#1e293b', background: '#0f172a', surface: '#1e293b', accent: '#10b981' };
+    var isLegacy = Object.keys(legacy).every(function (key) {
+      return String(theme.colors[key] || '').toLowerCase() === legacy[key];
+    }) && (theme.fontStyle || 'Inter') === 'Inter' && (theme.themeMode || 'dark') === 'dark';
+    var created = Date.parse(theme.createdAt || '');
+    var updated = Date.parse(theme.updatedAt || '');
+    var explicitlySaved = isFinite(updated) && updated >= Date.parse('2026-12-26T12:00:00.000Z')
+      && (!isFinite(created) || updated > created);
+    if (isLegacy && !explicitlySaved) {
+      theme = DEFAULTS.admin;
+    }
+  }
 
   var c = theme.colors || DEFAULTS[panel].colors;
   var root = document.documentElement;
@@ -51,6 +66,25 @@
   root.style.setProperty('--color-text', '#f0f0f0');
   root.style.setProperty('--color-text-muted', '#a3a3a3');
   root.style.setProperty('--foreground', '#f0f0f0');
+  if (panel === 'admin') {
+    var isLight = function (hex) {
+      var raw = String(hex || '').replace('#', '');
+      if (raw.length !== 6) return false;
+      return (parseInt(raw.slice(0, 2), 16) * 299 + parseInt(raw.slice(2, 4), 16) * 587 + parseInt(raw.slice(4, 6), 16) * 114) / 1000 > 160;
+    };
+    var light = isLight(c.background);
+    var border = light ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)';
+    root.style.setProperty('--color-text', light ? '#0f172a' : '#f0f0f0');
+    root.style.setProperty('--color-text-muted', light ? '#64748b' : '#a3a3a3');
+    root.style.setProperty('--foreground', light ? '#0f172a' : '#f0f0f0');
+    root.style.setProperty('--muted-foreground', light ? '#64748b' : '#a3a3a3');
+    root.style.setProperty('--border', border);
+    root.style.setProperty('--color-border', border);
+    root.style.setProperty('--primary-foreground', isLight(c.primary) ? '#10130b' : '#ffffff');
+    root.style.setProperty('color-scheme', light ? 'light' : 'dark');
+    root.dataset.adminPrimary = isLight(c.primary) ? 'light' : 'dark';
+  }
+
   root.dataset.panel = panel;
   root.dataset.theme = theme.themeMode || 'dark';
 })();

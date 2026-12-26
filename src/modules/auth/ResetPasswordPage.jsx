@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { websiteApi } from '../../common/api/client.js';
-import { AuthLayout } from './AuthLayout.jsx';
+import { AuthLayout, AuthField } from './AuthLayout.jsx';
 import { useAuthCms } from './useAuthCms.js';
 import { PasswordInput } from '../../common/components/PasswordInput.jsx';
 
@@ -33,26 +33,18 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <AuthLayout title={section?.title || 'Set New Password'} subtitle={section?.subtitle || 'Choose a strong password'}>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <PasswordInput placeholder={content.passwordPlaceholder || 'New password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} inputStyle={inputStyle} />
-        <button type="submit" disabled={loading || !token} style={btnStyle}>
+    <AuthLayout kind="recovery" title={section?.title || 'Set New Password'} subtitle={section?.subtitle || 'Choose a strong password'}>
+      <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
+        <AuthField label="New password">
+          <PasswordInput name="password" autoComplete="new-password" placeholder={content.passwordPlaceholder || 'Enter your new password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+        </AuthField>
+        <button type="submit" className="ua-submit" disabled={loading || !token}>
           {loading ? (content.submitLoading || 'Saving...') : (content.submitLabel || 'Update Password')}
         </button>
       </form>
-      <p style={{ marginTop: '16px', fontSize: '0.875rem', textAlign: 'center' }}>
-        <Link to="/auth/login">{content.backLink || 'Back to login'}</Link>
-      </p>
+      <div className="ua-links">
+        <p><Link to="/auth/login">← {content.backLink || 'Back to login'}</Link></p>
+      </div>
     </AuthLayout>
   );
 }
-
-const inputStyle = {
-  padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--color-border)',
-  background: 'var(--color-background)', color: 'var(--color-text)', fontSize: '0.9rem',
-};
-
-const btnStyle = {
-  padding: '14px', borderRadius: '10px', border: 'none', background: 'var(--color-primary)',
-  color: '#080808', fontWeight: 700, cursor: 'pointer',
-};

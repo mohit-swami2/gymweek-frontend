@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { LogIn, Trash2, Ban, Plus, Pencil } from 'lucide-react';
-import { usersApi } from '../../common/api/cmsApi.js';
+import { LogIn, Trash2, Ban, Plus, Pencil, Users, Activity, Shield, UserPlus } from 'lucide-react';
+import { usersApi, dashboardApi } from '../../common/api/cmsApi.js';
+import { AdminPerson, AdminStats, formatAdminDate } from './AdminUI.jsx';
 import { useAdminAuth } from '../auth/AdminAuthContext.jsx';
 import { DataTable } from '../../common/components/DataTable.jsx';
 import { StatusBadge } from '../../common/components/StatusBadge.jsx';
@@ -48,10 +49,21 @@ export function UsersManagement() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [summary, setSummary] = useState(null);
   const { impersonateUser } = useAdminAuth();
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
+    dashboardApi.getStats().then((res) => {
+      const data = res.data[0];
+      const registrations = data?.charts?.registrations;
+      setSummary(data?.summary ? {
+        ...data.summary,
+        recentRegistrations: Array.isArray(registrations)
+          ? registrations.reduce((total, day) => total + (day.count || 0), 0)
+          : null,
+      } : null);
+    }).catch(() => {});
     try {
       const params = { page, limit: 10, search: search || undefined };
       if (roleFilter) params.role = roleFilter;
@@ -170,23 +182,24 @@ export function UsersManagement() {
   const columns = [
     {
       key: 'name',
-      label: 'Name',
+      label: 'User',
       render: (r) => (
-        <div className="admin-user-cell">
-          <span className="admin-user-cell__avatar">
-            {(r.displayName || r.name || '?').charAt(0).toUpperCase()}
-          </span>
-          <div>
-            <strong>{r.displayName || r.name}</strong>
-            {r.displayName && r.displayName !== r.name && (
-              <small className="admin-user-cell__sub">{r.name}</small>
-            )}
-          </div>
-        </div>
+        <AdminPerson
+          name={r.displayName || r.name}
+          subtitle={(
+            <>
+              {r.displayName && r.displayName !== r.name && <span className="admin-user-cell__sub">{r.name}</span>}
+              <CopyableText value={r.email} />
+            </>
+          )}
+        />
       ),
     },
-    { key: 'email', label: 'Email', render: (r) => <CopyableText value={r.email} /> },
-    { key: 'role', label: 'Role' },
+    {
+      key: 'role',
+      label: 'Role',
+      render: (r) => <span className={`admin-tag admin-tag--${r.role === 'admin' ? 'purple' : 'blue'} admin-capitalize`}>{r.role || 'user'}</span>,
+    },
     {
       key: 'status',
       label: 'Status',
@@ -197,30 +210,29 @@ export function UsersManagement() {
     {
       key: 'createdAt',
       label: 'Joined',
-      render: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : '—'),
+      render: (r) => formatAdminDate(r.createdAt),
     },
     {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="btn-icon" onClick={() => openEdit(r)} title="Edit user">
-            <Pencil size={12} />
-          </button>
+        <div className="admin-table-actions" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
-            className="btn-primary"
-            style={{ padding: '6px 10px', fontSize: '0.75rem' }}
+            className="btn-secondary admin-btn-sm"
             onClick={() => handleImpersonate(r)}
             title="One-click login as this user"
           >
-            <LogIn size={12} />
+            <LogIn size={13} /> Login as User
           </button>
-          <button type="button" className="btn-icon" onClick={(e) => handleToggleRestrict(r, e)} title={r.isRestricted ? 'Unrestrict' : 'Restrict'}>
-            <Ban size={12} />
+          <button type="button" className="btn-icon admin-action-edit" onClick={() => openEdit(r)} title="Edit user" aria-label="Edit user">
+            <Pencil size={14} />
           </button>
-          <button type="button" className="btn-danger" onClick={(e) => handleDelete(r, e)} title="Delete user">
-            <Trash2 size={12} />
+          <button type="button" className="btn-icon admin-action-restrict" onClick={(e) => handleToggleRestrict(r, e)} title={r.isRestricted ? 'Unrestrict' : 'Restrict'} aria-label={r.isRestricted ? 'Unrestrict user' : 'Restrict user'}>
+            <Ban size={14} />
+          </button>
+          <button type="button" className="btn-danger" onClick={(e) => handleDelete(r, e)} title="Delete user" aria-label="Delete user">
+            <Trash2 size={14} />
           </button>
         </div>
       ),
@@ -256,8 +268,7 @@ export function UsersManagement() {
           </select>
         </div>
         <div className="users-filters-grid__action">
-          <label aria-hidden="true">&nbsp;</label>
-          <button type="button" className="btn-secondary" onClick={() => { setPage(1); fetchUsers(); }} style={{ width: '100%' }}>
+          <button type="button" className="btn-primary" onClick={() => { setPage(1); fetchUsers(); }} style={{ width: '100%' }}>
             Apply
           </button>
         </div>
@@ -268,6 +279,16 @@ export function UsersManagement() {
     <div className="admin-page-root">
       <AdminPageShell
         title="Users"
+        description="Manage your community and help every member keep moving."
+        sectionTitle="All users"
+        summary={summary && (
+          <AdminStats items={[
+            { label: 'Total users', value: summary.totalUsers ?? 0, description: 'All registered accounts', icon: Users },
+            { label: 'Active users', value: summary.activeUsers ?? 0, description: 'Active accounts', icon: Activity, color: '#b69cff' },
+            { label: 'New users', value: summary.recentRegistrations ?? '—', description: 'Registered in the last 30 days', icon: UserPlus, color: '#ffab66' },
+            { label: 'Restricted', value: summary.restrictedUsers ?? 0, description: 'Blocked accounts', icon: Shield, color: '#65c8ff' },
+          ]} />
+        )}
         actions={(
           <button type="button" className="btn-primary" onClick={openCreate}>
             <Plus size={16} style={{ marginRight: 6 }} />

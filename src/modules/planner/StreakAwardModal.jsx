@@ -24,7 +24,7 @@ export function StreakAwardModal({ open, onClose, medal, earned, isCurrent, curr
   const daysLeft = Math.max(0, medal.min - (currentStreak || 0));
 
   return (
-    <Modal open={open} onClose={onClose} size="sm">
+    <Modal open={open} onClose={onClose} size="sm" ariaLabel={`${medal.name} streak award`}>
       <div className={`streak-award-modal streak-award-modal--${medal.tier}`}>
         <div className="streak-award-modal__bg" aria-hidden />
         {[...Array(8)].map((_, i) => (

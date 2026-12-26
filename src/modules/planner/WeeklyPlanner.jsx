@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { PageHero } from '../../common/components/PageHero.jsx';
+import { DuplicateDayModal, SaveTemplateModal } from './PlannerActionDialogs.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Save, X, ArrowLeft, ChevronRight, Plus, Calendar, Sparkles, Trash2, Pencil, ChevronUp, ChevronDown, Copy, Bookmark, Eye, Lock } from 'lucide-react';
+import { Save, X, ArrowLeft, ChevronRight, Plus, Calendar, Sparkles, Trash2, Pencil, ChevronUp, ChevronDown, Copy, Bookmark, Eye, Lock, Zap, Target, Layers, Dumbbell } from 'lucide-react';
 import { toast } from 'sonner';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { Modal } from '../../common/components/Modal.jsx';
@@ -48,6 +50,8 @@ const STEP_MOTION = {
 
 export function WeeklyPlanner() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const requestedDay = useRef(null);
   const [plan, setPlan] = useState(null);
   const [plansList, setPlansList] = useState([]);
   const [exercises, setExercises] = useState([]);
@@ -69,6 +73,9 @@ export function WeeklyPlanner() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [loggedPlanIds, setLoggedPlanIds] = useState(() => new Set());
   const [planLocked, setPlanLocked] = useState(false);
+  const [duplicateSource, setDuplicateSource] = useState(null);
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const [preferredSplit, setPreferredSplit] = useState(null);
 
   const loadPlansList = useCallback(() => {
     return fitnessApi.getPlans({ limit: 100 }).then((res) => {
@@ -171,6 +178,7 @@ export function WeeklyPlanner() {
       const weekStart = getWeekStartByOffset(offset).toISOString();
       const existing = await fitnessApi.getPlanForWeek(weekStart, false);
       if (existing.data[0]?.splitType) {
+        setPreferredSplit(null);
         await openPlanForWeek(offset, { createIfMissing: true });
         return;
       }
@@ -178,7 +186,12 @@ export function WeeklyPlanner() {
       setPlan(res.data[0]);
       setSelectedSplit(null);
       setIsEditingExisting(false);
-      setStep('split');
+      if (preferredSplit) {
+        startCustomize(preferredSplit);
+      } else {
+        setStep('split');
+      }
+      setPreferredSplit(null);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -300,19 +313,22 @@ export function WeeklyPlanner() {
       const res = await fitnessApi.duplicateDay(plan._id, { sourceDayOfWeek, targetDayOfWeek });
       setPlan(res.data[0]);
       toast.success('Day duplicated');
+      return true;
     } catch (err) {
       toast.error(err.message);
+      return false;
     }
   };
 
-  const handleSaveTemplate = async () => {
-    const name = window.prompt('Template name');
-    if (!name?.trim()) return;
+  const handleSaveTemplate = async (name) => {
+    if (!name?.trim()) return false;
     try {
       await fitnessApi.savePlanTemplate(plan._id, name.trim());
       toast.success('Saved as weekly template');
+      return true;
     } catch (err) {
       toast.error(err.message);
+      return false;
     }
   };
 
@@ -412,8 +428,32 @@ export function WeeklyPlanner() {
         : { isMissed: false };
       return !status.isMissed;
     });
-    setActivePlanDay(firstEditable >= 0 ? firstEditable : 0);
+    const requested = requestedDay.current;
+    const requestedIndex = requested && requested.planId === plan._id
+      ? plan.days.findIndex((day) => day.dayOfWeek === requested.dayOfWeek) : -1;
+    requestedDay.current = null;
+    setActivePlanDay(requestedIndex >= 0 ? requestedIndex : firstEditable >= 0 ? firstEditable : 0);
   }, [step, plan?._id, isPartialWeek]);
+
+  const openedFromDashboard = useRef(null);
+  useEffect(() => {
+    const target = location.state;
+    if (loading || !target?.planId || !target?.dayOfWeek || openedFromDashboard.current === location.key) return;
+    const found = plansList.find((p) => p._id === target.planId);
+    if (!found) return;
+    openedFromDashboard.current = location.key;
+    requestedDay.current = { planId: target.planId, dayOfWeek: target.dayOfWeek };
+    const offset = Math.round(
+      (getMondayOfWeek(new Date(found.weekStart)).getTime() - getWeekStartByOffset(0).getTime())
+      / (7 * 24 * 60 * 60 * 1000)
+    );
+    openPlanForWeek(offset, { createIfMissing: false, editing: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key, location.state, plansList, loading]);
+
+  useEffect(() => {
+    if (plan?._id && loggedPlanIds.has(String(plan._id))) setPlanLocked(true);
+  }, [plan?._id, loggedPlanIds]);
 
   const getPlanDayStatus = (day) => {
     if (planLocked) return { isEditable: false, isMissed: false, isLocked: true };
@@ -493,19 +533,24 @@ export function WeeklyPlanner() {
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.25 }}
                     >
-                      <button type="button" className="planner-exercise__remove" onClick={() => removeExercise(dayIndex, exIndex)} disabled={!status.isEditable} title="Remove exercise">
+                      <button type="button" className="planner-exercise__remove" onClick={() => removeExercise(dayIndex, exIndex)} disabled={!status.isEditable} title="Remove exercise" aria-label={`Remove ${ex?.name || 'exercise'}`}>
                         <X size={12} />
                       </button>
                       {status.isEditable && (
                         <div className="planner-exercise__reorder">
-                          <button type="button" onClick={() => moveExercise(dayIndex, exIndex, -1)} disabled={exIndex === 0} title="Move up"><ChevronUp size={12} /></button>
-                          <button type="button" onClick={() => moveExercise(dayIndex, exIndex, 1)} disabled={exIndex === (day.plannedExercises?.length || 0) - 1} title="Move down"><ChevronDown size={12} /></button>
+                          <button type="button" onClick={() => moveExercise(dayIndex, exIndex, -1)} disabled={exIndex === 0} title="Move up" aria-label={`Move ${ex?.name || 'exercise'} up`}><ChevronUp size={12} /></button>
+                          <button type="button" onClick={() => moveExercise(dayIndex, exIndex, 1)} disabled={exIndex === (day.plannedExercises?.length || 0) - 1} title="Move down" aria-label={`Move ${ex?.name || 'exercise'} down`}><ChevronDown size={12} /></button>
                         </div>
                       )}
                       <div className="planner-exercise__head">
                         {ex && <ExerciseMedia exercise={ex} alt={ex.name} variant="thumb" autoPlay={false} />}
                         <div className="planner-exercise__meta">
                           <div className="planner-exercise__name">{ex?.name || 'Exercise'}</div>
+                          {(ex?.muscleGroupData?.name || ex?.muscleGroup?.name || ex?.equipmentType) && (
+                            <div className="planner-exercise__subtitle">
+                              {[ex?.muscleGroupData?.name || ex?.muscleGroup?.name, ex?.equipmentType].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="planner-exercise__sets">
@@ -601,41 +646,64 @@ export function WeeklyPlanner() {
 
   return (
     <div className={`planner${step === 'plan' ? ' planner--plan-step' : ''}`}>
-      <div className="planner__header">
-        <div>
-          <h1 className="planner__title">Weekly Planner</h1>
-          {plan && step !== 'list' && (
-            <p className="planner__meta">{plan.weekLabel || formatWeekRange(plan.weekStart)}</p>
-          )}
-          {plan?.splitType && step === 'plan' && (
-            <span className="planner__split-badge">{getSplitLabel(plan.splitType)}</span>
-          )}
-        </div>
-        <div className="planner__actions">
-          {step !== 'list' && (
-            <button type="button" className="btn-secondary" onClick={() => { setStep('list'); setPlan(null); }}>
-              All Plans
-            </button>
-          )}
-          {step === 'plan' && (
-            <>
-              {!isEditingExisting && (
-                <button type="button" className="btn-secondary" onClick={() => { setStep('split'); setSelectedSplit(null); setIsEditingExisting(false); }}>
-                  Change Split
-                </button>
-              )}
+      <PageHero
+        className="training-hero planner__hero"
+        eyebrow={plan && step !== 'list' ? (plan.weekLabel || formatWeekRange(plan.weekStart)) : 'Plan your next win'}
+        title={step === 'list' ? 'Weekly Planner' : step === 'split' ? 'Choose your split' : 'Build your week'}
+        description={step === 'list'
+          ? 'Build a training week that moves you forward.'
+          : step === 'split'
+            ? 'Find a training structure that fits your week.'
+            : planLocked
+              ? 'View your saved weekly plan. This week has logged workouts.'
+              : 'Choose your muscles, pick your exercises, and set your targets.'}
+        actions={(
+          <>
+            {step === 'plan' && !planLocked && (
+              <button type="button" className="btn-primary training-hero__primary" onClick={handleSave} disabled={saving}>
+                <Save size={14} /> {saving ? 'Saving...' : 'Save Plan'}
+              </button>
+            )}
+            {step === 'plan' && (
               <button type="button" className="btn-secondary" onClick={() => setPreviewPlan(plan)}>
                 <Eye size={14} /> Full Preview
               </button>
-            </>
-          )}
-          {step === 'list' && (
-            <button type="button" className="btn-primary" onClick={handleCreatePlan} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Plus size={14} /> New Plan
-            </button>
-          )}
-        </div>
-      </div>
+            )}
+            {step === 'list' && (
+              <button type="button" className="btn-primary training-hero__primary" onClick={() => { setPreferredSplit(null); handleCreatePlan(); }}>
+                <Plus size={14} /> New Plan
+              </button>
+            )}
+            {step === 'list' && plansList.length > 0 && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setPreviewPlan(plansList.find((p) => isCurrentWeek(p.weekStart)) || plansList[0])}
+              >
+                <Eye size={14} /> Full Preview
+              </button>
+            )}
+            {step !== 'list' && (
+              <button type="button" className="btn-secondary" onClick={() => { setStep('list'); setPlan(null); }}>
+                <ArrowLeft size={14} /> All Plans
+              </button>
+            )}
+          </>
+        )}
+      />
+
+      {step !== 'list' && (
+        <ol className="planner-steps" aria-label="Planning steps">
+          {['Choose split', 'Pick muscles', 'Review exercises', 'Set weight & reps'].map((label, i) => {
+            const current = step === 'split' ? 0 : step === 'customize' ? 1 : 2;
+            return (
+              <li key={label} className={i === current ? 'is-active' : ''} aria-current={i === current ? 'step' : undefined}>
+                <span>{i + 1}</span>{label}
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
       <AnimatePresence mode="wait">
       {step === 'list' && (
@@ -649,7 +717,7 @@ export function WeeklyPlanner() {
             <div className="plans-table__empty">
               <Calendar size={32} color="var(--color-text-muted)" />
               <p>No plans yet. Create your first weekly plan.</p>
-              <button type="button" className="btn-primary" onClick={handleCreatePlan}>Create Plan</button>
+              <button type="button" className="btn-primary" onClick={() => { setPreferredSplit(null); handleCreatePlan(); }}>Create Plan</button>
             </div>
           ) : (
             <table className="plans-table">
@@ -659,7 +727,7 @@ export function WeeklyPlanner() {
                   <th>Split</th>
                   <th>Training Days</th>
                   <th>Status</th>
-                  <th />
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -697,6 +765,7 @@ export function WeeklyPlanner() {
                             type="button"
                             className="btn-icon"
                             title="Preview full week"
+                            aria-label={`Preview plan for ${p.weekLabel || formatWeekRange(p.weekStart)}`}
                             onClick={() => setPreviewPlan(p)}
                           >
                             <Eye size={14} />
@@ -706,6 +775,7 @@ export function WeeklyPlanner() {
                               type="button"
                               className="btn-icon"
                               title="Logged week — locked, view only"
+                              aria-label={`View locked plan for ${p.weekLabel || formatWeekRange(p.weekStart)}`}
                               onClick={() => {
                                 const offset = Math.round(
                                   (getMondayOfWeek(new Date(p.weekStart)).getTime() - getWeekStartByOffset(0).getTime())
@@ -721,6 +791,7 @@ export function WeeklyPlanner() {
                               type="button"
                               className="btn-icon"
                               title="Edit exercises & sets"
+                              aria-label={`Edit plan for ${p.weekLabel || formatWeekRange(p.weekStart)}`}
                               onClick={() => {
                                 const offset = Math.round(
                                   (getMondayOfWeek(new Date(p.weekStart)).getTime() - getWeekStartByOffset(0).getTime())
@@ -736,6 +807,7 @@ export function WeeklyPlanner() {
                             type="button"
                             className="btn-danger"
                             title="Delete plan"
+                            aria-label={`Delete plan for ${p.weekLabel || formatWeekRange(p.weekStart)}`}
                             onClick={() => setDeleteTarget({ id: p._id, label: p.weekLabel || formatWeekRange(p.weekStart) })}
                           >
                             <Trash2 size={14} />
@@ -749,6 +821,41 @@ export function WeeklyPlanner() {
             </table>
           )}
         </div>
+        <section className="planner-splits-overview split-step">
+          <div className="split-step__intro">
+            <span className="training-kicker">Find your rhythm</span>
+            <h2>Choose Your Training Split</h2>
+            <p>Pick a structure — each option shows how your week will flow.</p>
+          </div>
+          <div className="split-options">
+            {ACTIVE_SPLIT_OPTIONS.map((opt, i) => (
+              <div
+                key={opt.id}
+                className={`split-option${(plansList.find((p) => isCurrentWeek(p.weekStart)) || plansList[0])?.splitType === opt.id ? ' split-option--active' : ''}`}
+                style={{ '--split-accent': ['var(--color-primary)', '#b69cff', '#ffab66'][i % 3] }}
+              >
+                <div className="split-option__top">
+                  <span className="training-icon">
+                    {i === 0 ? <Zap size={22} /> : i === 1 ? <Target size={22} /> : <Layers size={22} />}
+                  </span>
+                  <span className="split-option__days">{opt.days} days</span>
+                </div>
+                <div className="split-option__label">{opt.label}</div>
+                <div className="split-option__desc">{opt.description}</div>
+                <div className="split-option__chips">
+                  {opt.preview.map((chip, i) => <span key={`${chip}-${i}`} className="split-option__chip">{chip}</span>)}
+                </div>
+                <button
+                  type="button"
+                  className="split-option__cta"
+                  onClick={() => { setPreferredSplit(opt.id); handleCreatePlan(); }}
+                >
+                  Choose split <ChevronRight size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
         </motion.div>
       )}
 
@@ -768,7 +875,7 @@ export function WeeklyPlanner() {
                 key={opt.id}
                 type="button"
                 className={`split-option${selectedSplit === opt.id ? ' split-option--active' : ''}`}
-                style={{ '--split-accent': opt.accent }}
+                style={{ '--split-accent': ['var(--color-primary)', '#b69cff', '#ffab66'][i % 3] }}
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.1, duration: 0.4 }}
@@ -776,12 +883,17 @@ export function WeeklyPlanner() {
                 whileTap={{ scale: 0.98 }}
                 onClick={() => startCustomize(opt.id)}
               >
+                <div className="split-option__top">
+                  <span className="training-icon">
+                    {i === 0 ? <Zap size={22} /> : i === 1 ? <Target size={22} /> : <Layers size={22} />}
+                  </span>
+                  <span className="split-option__days">{opt.days} days</span>
+                </div>
                 <div className="split-option__label">{opt.label}</div>
                 <div className="split-option__desc">{opt.description}</div>
-                <div className="split-option__days">{opt.days} training days / week</div>
                 <div className="split-option__chips">
-                  {opt.preview.map((chip) => (
-                    <span key={chip} className="split-option__chip">{chip}</span>
+                  {opt.preview.map((chip, i) => (
+                    <span key={`${chip}-${i}`} className="split-option__chip">{chip}</span>
                   ))}
                 </div>
                 <span className="split-option__cta">
@@ -893,7 +1005,13 @@ export function WeeklyPlanner() {
           {...STEP_MOTION}
         >
           <div className="planner-week-band__label">
-            {plan.weekLabel || formatWeekRange(plan.weekStart)} · {getSplitLabel(plan.splitType)}
+            <h2>{getSplitLabel(plan.splitType)}</h2>
+            <span>{plan.weekLabel || formatWeekRange(plan.weekStart)}</span>
+            {!isEditingExisting && (
+              <button type="button" className="btn-secondary btn-sm" onClick={() => { setStep('split'); setSelectedSplit(null); setIsEditingExisting(false); }}>
+                Change Split
+              </button>
+            )}
           </div>
 
           {planLocked && (
@@ -920,6 +1038,26 @@ export function WeeklyPlanner() {
               </AnimatePresence>
             </div>
 
+            <aside className="card planner-week-summary" aria-label="Week summary">
+              <h2>Week summary</h2>
+              <div className="planner-week-summary__value">
+                <strong>{countTrainingDays(plan)}</strong>
+                <span>training day{countTrainingDays(plan) === 1 ? '' : 's'}</span>
+              </div>
+              <p>{plan.days.filter((d) => d.isRestDay).length} recovery day{plan.days.filter((d) => d.isRestDay).length === 1 ? '' : 's'}</p>
+              <div className="training-progress" aria-hidden="true">
+                <span style={{ width: `${plan.days.length ? countTrainingDays(plan) / plan.days.length * 100 : 0}%` }} />
+              </div>
+              <div className="training-summary-row">
+                <span className="training-icon"><Dumbbell size={18} /></span>
+                <div><strong>{plan.days.reduce((n, d) => n + (d.isRestDay ? 0 : d.plannedExercises?.length || 0), 0)} exercises</strong><small>Across your weekly plan</small></div>
+              </div>
+              <div className="training-summary-row">
+                <span className="training-icon training-icon--purple"><Layers size={18} /></span>
+                <div><strong>{plan.days.reduce((n, d) => n + (d.isRestDay ? 0 : (d.plannedExercises || []).reduce((m, ex) => m + (ex.sets?.length || 0), 0)), 0)} total sets</strong><small>Planned for this week</small></div>
+              </div>
+            </aside>
+
             <nav className="planner-plan-days-nav" aria-label="Week days">
               {plan.days.map((day, i) => {
                 const status = getPlanDayStatus(day);
@@ -936,8 +1074,16 @@ export function WeeklyPlanner() {
                       exerciseCount > 0 ? 'planner-plan-day-tab--done' : '',
                     ].filter(Boolean).join(' ')}
                     onClick={() => setActivePlanDay(i)}
+                    aria-pressed={activePlanDay === i}
                   >
                     <span className="planner-plan-day-tab__label">{DAY_LABELS[day.dayOfWeek]}</span>
+                    <span className="planner-plan-day-tab__date" aria-hidden="true">
+                      {(() => {
+                        const d = new Date(plan.weekStart);
+                        d.setDate(d.getDate() + DAY_KEYS.indexOf(day.dayOfWeek));
+                        return d.getDate();
+                      })()}
+                    </span>
                     <span className="planner-plan-day-tab__meta">
                       {status.isMissed ? 'Missed' : day.isRestDay ? 'Rest' : day.focus || 'Training'}
                     </span>
@@ -966,17 +1112,14 @@ export function WeeklyPlanner() {
                   Select exercises{activeDayExercises.length > 0 ? ` (${activeDayExercises.length})` : ''}
                 </button>
               )}
-              <button type="button" className="btn-secondary" onClick={handleSaveTemplate}>
+              <button type="button" className="btn-secondary" onClick={() => setTemplateOpen(true)}>
                 <Bookmark size={14} /> Template
               </button>
               {!planLocked && activeDay && activeStatus.isEditable && (
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => {
-                    const target = window.prompt('Duplicate to day (monday, tuesday, …)', 'tuesday');
-                    if (target) duplicateDayTo(activeDay.dayOfWeek, target.toLowerCase());
-                  }}
+                  onClick={() => setDuplicateSource(activeDay.dayOfWeek)}
                 >
                   <Copy size={14} /> Duplicate day
                 </button>
@@ -1013,7 +1156,7 @@ export function WeeklyPlanner() {
         />
       )}
 
-      <Modal open={showWeekModal} onClose={() => setShowWeekModal(false)} title="Create Weekly Plan">
+      <Modal open={showWeekModal} onClose={() => { setShowWeekModal(false); setPreferredSplit(null); }} title="Create Weekly Plan">
         <p className="week-modal__intro">Which week do you want to plan?</p>
         <div className="week-modal__options">
           <button type="button" className="week-modal__option" onClick={() => handleWeekSelect(0)}>
@@ -1096,6 +1239,19 @@ export function WeeklyPlanner() {
           Delete plan for <strong>{deleteTarget?.label}</strong>? This cannot be undone.
         </p>
       </Modal>
+
+      <DuplicateDayModal
+        source={duplicateSource}
+        plan={plan}
+        isPartialWeek={isPartialWeek}
+        onClose={() => setDuplicateSource(null)}
+        onConfirm={duplicateDayTo}
+      />
+      <SaveTemplateModal
+        open={templateOpen}
+        onClose={() => setTemplateOpen(false)}
+        onSave={handleSaveTemplate}
+      />
 
       <PlanPreviewModal
         open={!!previewPlan}

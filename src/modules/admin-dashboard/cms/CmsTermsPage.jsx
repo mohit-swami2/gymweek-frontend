@@ -6,6 +6,11 @@ export function CmsTermsPage() {
   return (
     <CmsCrudPage
       title="Terms & Conditions"
+      description="Edit the published document and preview what visitors will see."
+      sectionTitle="Documents"
+      addLabel="Add Document"
+      inlineEditor="legal"
+      publicPath="/terms"
       api={termsApi}
       emptyForm={{ title: 'Terms and Conditions', slug: 'terms-and-conditions', content: '<h1>Terms</h1><p>Content here...</p>', version: '1.0', status: 'draft' }}
       columns={[

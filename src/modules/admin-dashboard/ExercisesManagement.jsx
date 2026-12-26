@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Upload } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload, Dumbbell } from 'lucide-react';
 import { exercisesApi, uploadAdminFile } from '../../common/api/cmsApi.js';
 import { DataTable } from '../../common/components/DataTable.jsx';
 import { StatusBadge } from '../../common/components/StatusBadge.jsx';
@@ -237,24 +237,25 @@ export function ExercisesManagement() {
 
   const columns = [
     {
-      key: 'gifUrl',
-      label: 'Image',
+      key: 'name',
+      label: 'Exercise',
       render: (r) => (
-        r.gifUrl ? (
-          <img
-            src={exerciseImageSrc(r)}
-            alt={r.name}
-            style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, background: 'var(--color-border)' }}
-          />
-        ) : (
-          <span style={{ color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>—</span>
-        )
+        <div className="admin-person">
+          {r.gifUrl ? (
+            <img className="admin-exercise-thumb" src={exerciseImageSrc(r)} alt={r.name} loading="lazy" />
+          ) : (
+            <span className="admin-iconbox admin-exercise-thumb"><Dumbbell size={20} /></span>
+          )}
+          <div className="admin-person__text">
+            <strong>{r.name}</strong>
+            {r.slug && <small>{r.slug}</small>}
+          </div>
+        </div>
       ),
     },
-    { key: 'name', label: 'Name' },
-    { key: 'muscleGroup', label: 'Muscle', render: (r) => muscleName(r) },
-    { key: 'equipmentType', label: 'Equipment' },
-    { key: 'movementType', label: 'Movement' },
+    { key: 'muscleGroup', label: 'Muscle', render: (r) => <span className="admin-tag admin-tag--purple">{muscleName(r)}</span> },
+    { key: 'equipmentType', label: 'Equipment', render: (r) => <span className="admin-capitalize">{r.equipmentType || '—'}</span> },
+    { key: 'movementType', label: 'Movement', render: (r) => <span className="admin-capitalize">{r.movementType || '—'}</span> },
     {
       key: 'isActive',
       label: 'Status',
@@ -264,12 +265,12 @@ export function ExercisesManagement() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="btn-icon" onClick={() => openEdit(r)} title="Edit">
-            <Pencil size={12} />
+        <div className="admin-table-actions" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="btn-icon admin-action-edit" onClick={() => openEdit(r)} title="Edit" aria-label="Edit exercise">
+            <Pencil size={14} />
           </button>
-          <button type="button" className="btn-danger" onClick={(e) => handleDelete(r, e)} title="Delete">
-            <Trash2 size={12} />
+          <button type="button" className="btn-danger" onClick={(e) => handleDelete(r, e)} title="Delete" aria-label="Delete exercise">
+            <Trash2 size={14} />
           </button>
         </div>
       ),
@@ -277,7 +278,7 @@ export function ExercisesManagement() {
   ];
 
   const filters = (
-      <div className="users-filters-grid users-filters-grid--wide">
+      <div className="users-filters-grid users-filters-grid--wide users-filters-grid--exercises">
         <div className="users-filters-grid__search">
           <label htmlFor="ex-search">Search</label>
           <input
@@ -315,8 +316,7 @@ export function ExercisesManagement() {
           </select>
         </div>
         <div className="users-filters-grid__action">
-          <label aria-hidden="true">&nbsp;</label>
-          <button type="button" className="btn-secondary" onClick={() => { setPage(1); fetchExercises(); }} style={{ width: '100%' }}>
+          <button type="button" className="btn-primary" onClick={() => { setPage(1); fetchExercises(); }} style={{ width: '100%' }}>
             Apply
           </button>
         </div>
@@ -339,7 +339,9 @@ export function ExercisesManagement() {
   return (
     <div className="admin-page-root">
       <AdminPageShell
-        title="Exercises"
+        title="Exercise library"
+        description="Keep your training library organized with clear exercises and instructions."
+        sectionTitle="Exercises"
         actions={(
           <button type="button" className="btn-primary" onClick={openCreate}>
             <Plus size={16} style={{ marginRight: 6 }} />

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Check, SkipForward, Save, BarChart3, Pencil, RotateCcw } from 'lucide-react';
+import { Check, SkipForward, Save, BarChart3, Pencil, RotateCcw, Dumbbell } from 'lucide-react';
+import { notifyStreakUpdated } from '../user-dashboard/streakEvents.js';
 import { toast } from 'sonner';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { ComparisonPanel } from './ComparisonPanel.jsx';
@@ -68,6 +69,7 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
       await fitnessApi.logSession(session._id, buildPayload());
       const res = await fitnessApi.finishSession(session._id, { overallNote: workoutNote, mood });
       const result = res.data[0];
+      notifyStreakUpdated();
       if (result.newPRs?.length) toast.success(`New PR! ${result.newPRs.length} record(s)`);
       if (result.badgesEarned?.length) toast.success(`Badge: ${result.badgesEarned.map((b) => b.name).join(', ')}`);
       setComparison(result.comparison);
@@ -120,10 +122,10 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
 
   return (
     <div className="bulk-log">
-      <header className="bulk-log__header">
+      <header className="bulk-log__header card">
         <div>
           <span className="bulk-log__badge">{isEditing ? 'EDIT LOG' : 'POST-WORKOUT LOG'}</span>
-          <h1>{session.dayOfWeek?.toUpperCase()} WORKOUT</h1>
+          <h2 className="bulk-log__title">{session.dayOfWeek?.toUpperCase()} WORKOUT</h2>
           <p>
             {isEditing
               ? 'Update this workout — changes replace your previous log'
@@ -147,21 +149,7 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
         </div>
       )}
 
-      <div className="bulk-log__progress card">
-        <strong>{completedCount}</strong>
-        <span> of {logs.length} exercises marked</span>
-      </div>
-
-      <div className="bulk-log__workout-note card">
-        <label>Workout note (optional)</label>
-        <textarea
-          value={workoutNote}
-          onChange={(e) => setWorkoutNote(e.target.value)}
-          placeholder="How did the session feel overall?"
-          rows={2}
-        />
-      </div>
-
+      <div className="bulk-log__layout">
       <div className="bulk-log__simple-list">
         {logs.map((ex, exIndex) => {
           const name = ex.exerciseId?.name || `Exercise ${exIndex + 1}`;
@@ -243,17 +231,45 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
         })}
       </div>
 
+      <aside className="bulk-log__summary" aria-label="Session summary">
+        <h2>Session summary</h2>
+      <div className="bulk-log__progress card">
+        <div className="bulk-log__ring" style={{ '--progress': `${logs.length ? Math.round(completedCount / logs.length * 100) : 0}%` }} aria-hidden="true">
+          <Dumbbell size={30} />
+        </div>
+        <div className="bulk-log__progress-text">
+          <strong>{completedCount}</strong>
+          <span> of {logs.length} exercises marked</span>
+        </div>
+        <div className="training-progress" aria-hidden="true">
+          <span style={{ width: `${logs.length ? Math.min(100, completedCount / logs.length * 100) : 0}%` }} />
+        </div>
+      </div>
+
       <div className="bulk-log__mood card">
-        <label>How did it feel?</label>
-        <select value={mood} onChange={(e) => setMood(e.target.value)}>
+        <label htmlFor="bulk-workout-mood">How did it feel?</label>
+        <select id="bulk-workout-mood" value={mood} onChange={(e) => setMood(e.target.value)}>
           {['terrible', 'bad', 'ok', 'good', 'great'].map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
+      </div>
+
+      <div className="bulk-log__workout-note card">
+        <label htmlFor="bulk-workout-note">Workout note (optional)</label>
+        <textarea id="bulk-workout-note"
+          value={workoutNote}
+          onChange={(e) => setWorkoutNote(e.target.value)}
+          placeholder="How did the session feel overall?"
+          rows={2}
+        />
       </div>
 
       <button type="button" className="btn-primary bulk-log__finish" onClick={handleFinish} disabled={finishing}>
         <BarChart3 size={16} />
         {finishing ? 'Saving…' : isEditing ? 'Update Workout' : 'Save Workout'}
       </button>
+      </aside>
+      </div>
+
     </div>
   );
 }

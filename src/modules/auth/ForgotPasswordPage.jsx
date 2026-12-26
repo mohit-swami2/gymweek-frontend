@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { websiteApi } from '../../common/api/client.js';
-import { AuthLayout } from './AuthLayout.jsx';
+import { AuthLayout, AuthField } from './AuthLayout.jsx';
 import { useAuthCms } from './useAuthCms.js';
 
 export function ForgotPasswordPage() {
@@ -24,26 +24,18 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthLayout title={section?.title || 'Reset Password'} subtitle={section?.subtitle || "We'll send you a recovery link"}>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <input type="email" placeholder={content.emailPlaceholder || 'Email'} value={email} onChange={(e) => setEmail(e.target.value)} required style={inputStyle} />
-        <button type="submit" disabled={loading} style={btnStyle}>
+    <AuthLayout kind="recovery" title={section?.title || 'Reset Password'} subtitle={section?.subtitle || "We'll send you a recovery link"}>
+      <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
+        <AuthField label="Email">
+          <input type="email" name="email" autoComplete="email" placeholder={content.emailPlaceholder || 'you@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </AuthField>
+        <button type="submit" className="ua-submit" disabled={loading}>
           {loading ? (content.submitLoading || 'Sending...') : (content.submitLabel || 'Send Reset Link')}
         </button>
       </form>
-      <p style={{ marginTop: '16px', fontSize: '0.875rem', textAlign: 'center' }}>
-        <Link to="/auth/login">{content.backLink || 'Back to login'}</Link>
-      </p>
+      <div className="ua-links">
+        <p><Link to="/auth/login">← {content.backLink || 'Back to login'}</Link></p>
+      </div>
     </AuthLayout>
   );
 }
-
-const inputStyle = {
-  padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--color-border)',
-  background: 'var(--color-background)', color: 'var(--color-text)', fontSize: '0.9rem',
-};
-
-const btnStyle = {
-  padding: '14px', borderRadius: '10px', border: 'none', background: 'var(--color-primary)',
-  color: '#080808', fontWeight: 700, cursor: 'pointer',
-};

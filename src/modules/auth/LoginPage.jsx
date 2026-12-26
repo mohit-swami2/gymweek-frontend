@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from './AuthContext.jsx';
-import { AuthLayout } from './AuthLayout.jsx';
+import { AuthLayout, AuthField } from './AuthLayout.jsx';
 import { useAuthCms } from './useAuthCms.js';
 import { PasswordInput } from '../../common/components/PasswordInput.jsx';
 
@@ -29,22 +29,23 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout compact title={section?.title || 'Sign In'} subtitle={section?.subtitle || 'Access your GymWeek workspace'}>
-      <form onSubmit={handleSubmit} className="auth-layout__form" aria-busy={loading}>
-        <input type="email" name="email" autoComplete="email" aria-label={content.emailPlaceholder || 'Email'} placeholder={content.emailPlaceholder || 'Email'} value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <PasswordInput name="password" autoComplete="current-password" aria-label={content.passwordPlaceholder || 'Password'} placeholder={content.passwordPlaceholder || 'Password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <Link className="auth-layout__forgot" to="/auth/forgot-password">{content.forgotLink || 'Forgot password?'}</Link>
-        <button type="submit" className="btn-primary auth-layout__submit" disabled={loading}>
-          {loading && <span className="auth-layout__spinner" aria-hidden="true" />}
+    <AuthLayout kind="login" title={section?.title || 'Sign In'} subtitle={section?.subtitle || 'Access your GymWeek workspace'}>
+      <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
+        <AuthField label="Email">
+          <input type="email" name="email" autoComplete="email" aria-label={content.emailPlaceholder || 'Email'} placeholder={content.emailPlaceholder || 'you@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </AuthField>
+        <AuthField label="Password">
+          <PasswordInput name="password" autoComplete="current-password" aria-label={content.passwordPlaceholder || 'Password'} placeholder={content.passwordPlaceholder || 'Enter your password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </AuthField>
+        <Link className="ua-forgot" to="/auth/forgot-password">{content.forgotLink || 'Forgot password?'}</Link>
+        <button type="submit" className="ua-submit" disabled={loading}>
+          {loading && <span className="ua-spinner" aria-hidden="true" />}
           {loading ? (content.submitLoading || 'Signing in...') : (content.submitLabel || 'Sign In')}
         </button>
       </form>
-      <p className="auth-layout__switch">
-        New to GymWeek?{' '}
-        <Link to="/auth/register">{content.registerLink || 'Create account'}</Link>
-      </p>
-      <div className="auth-layout__footer">
-        <Link to="/admin/login">{content.adminLink || 'Login as Admin'}</Link>
+      <div className="ua-links">
+        <p>New to GymWeek? <Link to="/auth/register">{content.registerLink || 'Create account'}</Link></p>
+        <p><Link to="/admin/login">{content.adminLink || 'Login as Admin'}</Link></p>
       </div>
     </AuthLayout>
   );

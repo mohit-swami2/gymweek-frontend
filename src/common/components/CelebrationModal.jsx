@@ -16,7 +16,7 @@ export function CelebrationModal({
   secondaryLabel,
 }) {
   return (
-    <Modal open={open} onClose={onClose} size="sm">
+    <Modal open={open} onClose={onClose} size="sm" ariaLabel={title || 'Celebration'}>
       <div className="celebration">
         <motion.div
           className="celebration__glow"

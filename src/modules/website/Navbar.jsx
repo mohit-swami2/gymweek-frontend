@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Dumbbell, ChevronRight, Menu, X } from 'lucide-react';
-import { MagneticButton } from './MagneticButton.jsx';
-import { navLinkTo } from './navUtils.js';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { WebsiteBrand, WebsiteLink } from './WebsiteBrand.jsx';
 
 const DEFAULT_LINKS = [
   { label: 'Features', href: '#features' },
@@ -17,60 +15,59 @@ export function Navbar({ section }) {
   const links = content.links?.length ? content.links : DEFAULT_LINKS;
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const ref = useRef(null);
+  const menuId = useId();
 
   useEffect(() => { setOpen(false); }, [location.key]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const onPointer = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
   }, [open]);
 
   return (
-    <motion.nav
-      className="gw-nav"
-      initial={{ y: -40, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <div className="gw-container">
-        <div className="gw-nav__inner">
-          <Link to="/" className="gw-nav__brand">
-            <span className="gw-nav__logo">
-              <Dumbbell size={16} strokeWidth={2.5} />
-            </span>
-            <span className="gw-nav__name">{content.brandName || 'GYMWEEK'}</span>
+    <header className="uw-nav" ref={ref}>
+      <div className="uw-nav__inner">
+        <WebsiteBrand name={content.brandName || 'GYMWEEK'} />
+        <nav className="uw-nav__links" aria-label="Main navigation">
+          {links.map((l, i) => (
+            <WebsiteLink key={`${l.label}-${i}`} href={l.href}
+              aria-current={l.href === location.pathname ? 'page' : undefined}>
+              {l.label}
+            </WebsiteLink>
+          ))}
+        </nav>
+        <div className="uw-nav__actions">
+          <Link to="/auth/login" className="uw-nav__login">{content.loginLabel || 'Login'}</Link>
+          <Link to="/auth/register" className="uw-btn uw-btn--primary uw-nav__cta">
+            {content.ctaLabel || 'Get started'}
+            <ArrowUpRight size={16} />
           </Link>
-
-          <div className="gw-nav__links">
-            {links.map((l) => (
-              <Link key={l.label} to={navLinkTo(l.href)} className="gw-nav__link">
-                {l.label}
-              </Link>
-            ))}
-          </div>
-
-          <div className="gw-nav__actions">
-            <Link to="/auth/login" className="gw-nav__login">{content.loginLabel || 'Login'}</Link>
-            <MagneticButton variant="primary" size="sm" to="/auth/register">
-              {content.ctaLabel || 'Get Started'}
-              <ChevronRight size={16} strokeWidth={2.5} />
-            </MagneticButton>
-            <button type="button" className="gw-nav__toggle" onClick={() => setOpen(!open)}
-              aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="gw-mobile-menu">
-              {open ? <X size={21} /> : <Menu size={21} />}
-            </button>
-          </div>
+          <button type="button" className="uw-nav__toggle" onClick={() => setOpen(!open)}
+            aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls={menuId}>
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
-        {open && (
-          <div className="gw-nav__mobile" id="gw-mobile-menu">
-            {links.map((l) => (
-              <Link key={l.label} to={navLinkTo(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
-            ))}
-            <Link to="/auth/login" onClick={() => setOpen(false)}>{content.loginLabel || 'Login'}</Link>
-          </div>
-        )}
       </div>
-    </motion.nav>
+      {open && (
+        <nav className="uw-nav__mobile" id={menuId} aria-label="Mobile navigation">
+          {links.map((l, i) => (
+            <WebsiteLink key={`${l.label}-${i}`} href={l.href} onClick={() => setOpen(false)}>{l.label}</WebsiteLink>
+          ))}
+          <Link to="/auth/login" onClick={() => setOpen(false)}>{content.loginLabel || 'Login'}</Link>
+          <Link to="/auth/register" className="uw-btn uw-btn--primary" onClick={() => setOpen(false)}>
+            {content.ctaLabel || 'Get started'} <ArrowUpRight size={16} />
+          </Link>
+        </nav>
+      )}
+    </header>
   );
 }

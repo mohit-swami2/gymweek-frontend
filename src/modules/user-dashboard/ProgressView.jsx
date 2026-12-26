@@ -6,6 +6,7 @@ import {
 import { Dumbbell, TrendingUp, Trophy, Calendar } from 'lucide-react';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { ProgressStatDetailModal } from './ProgressStatDetailModal.jsx';
+import { PageHero } from '../../common/components/PageHero.jsx';
 import './progress.css';
 
 const RANGES = [
@@ -103,22 +104,31 @@ export function ProgressView() {
 
   return (
     <div className="progress-view">
-      <motion.header
-        className="progress-view__header"
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
-        <h1 className="progress-view__title">Progress</h1>
-        <p className="progress-view__subtitle">
-          {summary
-            ? 'Track volume trends and personal records over time'
-            : 'Loading your training history…'}
-        </p>
-      </motion.header>
+      <PageHero
+        className="training-hero"
+        eyebrow="See how far you’ve come"
+        title="Your progress"
+        description={summary ? 'Track volume trends and personal records over time.' : 'Loading your training history…'}
+        actions={(
+<div className="progress-range-tabs" role="tablist" aria-label="Volume range">
+        {RANGES.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            role="tab"
+            aria-selected={range === r.id}
+            className={range === r.id ? 'button--active' : ''}
+            onClick={() => setRange(r.id)}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+        )}
+      />
 
       {loading && !summary ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 24 }}>
+        <div className="progress-loading-grid">
           {[0, 1, 2, 3].map((i) => <div key={i} className="progress-skeleton" />)}
         </div>
       ) : (
@@ -165,21 +175,6 @@ export function ProgressView() {
           />
         </div>
       )}
-
-      <div className="progress-range-tabs" role="tablist" aria-label="Volume range">
-        {RANGES.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            role="tab"
-            aria-selected={range === r.id}
-            className={range === r.id ? 'button--active' : ''}
-            onClick={() => setRange(r.id)}
-          >
-            {r.label}
-          </button>
-        ))}
-      </div>
 
       <div className="progress-charts">
         <motion.div
@@ -252,13 +247,15 @@ export function ProgressView() {
                   type="button"
                   className={`progress-pr-card${activePr === pr._id ? ' progress-pr-card--active' : ''}`}
                   onClick={() => setActivePr(pr._id)}
+                  aria-pressed={activePr === pr._id}
                   initial={{ opacity: 0, scale: 0.92 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.04, duration: 0.35 }}
                   whileTap={{ scale: 0.97 }}
                   layout
                 >
-                  <div className="progress-pr-card__name">{pr.exerciseId?.name}</div>
+                  <span className="training-icon progress-pr-card__icon" aria-hidden="true"><Trophy size={20} /></span>
+                  <div className="progress-pr-card__name" title={pr.exerciseId?.name}>{pr.exerciseId?.name}</div>
                   <div className="progress-pr-card__weight">{pr.maxWeight}kg</div>
                   <div className="progress-pr-card__orm">Est. 1RM: {Math.round(pr.estimatedORM)}kg</div>
                 </motion.button>

@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { websiteApi } from '../../common/api/client.js';
+import { PageHero } from '../../common/components/PageHero.jsx';
 import { useWebsiteCms } from './hooks/useWebsiteCms.js';
-import { GridBackground } from './effects/GridBackground.jsx';
 import { Navbar } from './Navbar.jsx';
 import { Footer } from './Footer.jsx';
-import { GlassCard } from './GlassCard.jsx';
-import { MagneticButton } from './MagneticButton.jsx';
-import './landing.css';
+import { scrollToSection } from './navUtils.js';
 
 function withoutDuplicateTitle(content, title) {
   if (typeof content !== 'string') return content;
@@ -27,11 +25,15 @@ function withoutDuplicateTitle(content, title) {
 export function LegalPage({ type }) {
   const [doc, setDoc] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [headings, setHeadings] = useState([]);
+  const [active, setActive] = useState('');
+  const bodyRef = useRef(null);
   const { getSection } = useWebsiteCms();
 
   const isTerms = type === 'terms';
   const pageTitle = isTerms ? 'Terms & Conditions' : 'Privacy Policy';
   const apiPath = isTerms ? '/cms/terms/terms-and-conditions' : '/cms/privacy/privacy-policy';
+  const html = doc ? withoutDuplicateTitle(doc.content, doc.title || pageTitle) : '';
 
   useEffect(() => {
     document.documentElement.classList.add('gw-public-site');
@@ -41,69 +43,127 @@ export function LegalPage({ type }) {
   }, [type, pageTitle]);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
+    setDoc(null);
+    setHeadings([]);
     websiteApi.get(apiPath)
-      .then((res) => setDoc(res.data[0]))
-      .catch(() => setDoc(null))
-      .finally(() => setLoading(false));
+      .then((res) => { if (!cancelled) setDoc(res.data?.[0] || null); })
+      .catch(() => { if (!cancelled) setDoc(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [apiPath]);
 
+  useLayoutEffect(() => {
+    if (loading || !doc || !bodyRef.current) {
+      setHeadings([]);
+      return;
+    }
+    const elements = Array.from(bodyRef.current.querySelectorAll('h1, h2, h3, h4'));
+    const list = elements
+      .filter((el) => el.textContent.trim())
+      .map((el, i) => {
+        el.id = `legal-${type}-section-${i + 1}`;
+        return {
+          id: el.id,
+          title: el.textContent.trim().replace(/^\d+[.)]\s*/, ''),
+        };
+      });
+    const result = list.length ? list : [{ id: `legal-${type}-document`, title: doc.title || pageTitle }];
+    setHeadings(result);
+    setActive(result[0].id);
+  }, [doc, loading, type, pageTitle]);
+
+  useEffect(() => {
+    if (!headings.length) return undefined;
+    const update = () => {
+      let current = headings[0].id;
+      for (const heading of headings) {
+        const el = document.getElementById(heading.id);
+        if (el && el.getBoundingClientRect().top <= 140) current = heading.id;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 && window.scrollY > 0) {
+        current = headings[headings.length - 1].id;
+      }
+      setActive(current);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [headings]);
+
+  useEffect(() => {
+    if (headings.length && window.location.hash) scrollToSection(window.location.hash);
+  }, [headings]);
+
   return (
-    <div className="landing-page landing-page--legal">
-      <GridBackground />
-      <div className="landing-page__content">
+    <div className="landing-page uw-site uw-site--legal">
+      <div className="landing-page__content uw-container">
         <Navbar section={getSection('site_navbar')} />
-
-        <div className="gw-legal-toolbar">
-          <div className="gw-container gw-legal-toolbar__inner">
-            <Link to="/" className="gw-legal-back-link">
-              <ArrowLeft size={16} />
-              Back to Home
-            </Link>
-            <span className="gw-legal-breadcrumb__current">{pageTitle}</span>
-          </div>
-        </div>
-
-        <main className="gw-legal-main gw-container">
-          {loading ? (
-            <div className="gw-legal-skeleton">
-              <div className="gw-skeleton gw-skeleton--legal-title" />
-              <div className="gw-skeleton gw-skeleton--legal-line" />
-              <div className="gw-skeleton gw-skeleton--legal-line" />
-              <div className="gw-skeleton gw-skeleton--legal-line gw-skeleton--legal-line-short" />
-            </div>
-          ) : doc ? (
-            <GlassCard tilt={false} className="gw-legal-card">
-              <article className="gw-legal-content">
-                <header className="gw-legal-content__head">
-                  <h1>{doc.title || pageTitle}</h1>
-                  {doc.version && (
-                    <span className="gw-legal-content__version">Version {doc.version}</span>
-                  )}
-                </header>
-                <div
-                  className="gw-legal-content__body"
-                  dangerouslySetInnerHTML={{ __html: withoutDuplicateTitle(doc.content, doc.title || pageTitle) }}
+        <main className="uw-legal">
+          <PageHero
+            eyebrow="GymWeek information"
+            title={(!loading && doc?.title) || pageTitle}
+            description="Clear information about using GymWeek and managing your account."
+            className="uw-legal__hero"
+            actions={(
+              <Link to="/" className="uw-btn uw-btn--dark">
+                <ArrowLeft size={16} /> Back to Home
+              </Link>
+            )}
+          />
+          <div className={`uw-legal__grid${loading || !doc ? ' uw-legal__grid--single' : ''}`}>
+            {!loading && doc && (
+              <aside className="uw-card uw-legal__toc">
+                <h2>On this page</h2>
+                <nav aria-label="On this page">
+                  {headings.map((heading) => (
+                    <a key={heading.id} href={`#${heading.id}`}
+                      className={active === heading.id ? 'is-active' : undefined}
+                      aria-current={active === heading.id ? 'location' : undefined}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setActive(heading.id);
+                        scrollToSection(`#${heading.id}`);
+                        window.history.replaceState(window.history.state, '', `#${heading.id}`);
+                      }}>
+                      {heading.title}
+                    </a>
+                  ))}
+                </nav>
+              </aside>
+            )}
+            <div className="uw-card uw-legal__document" id={`legal-${type}-document`}>
+              <div className="uw-legal__toolbar">
+                <div>
+                  {!loading && doc?.version && <span className="uw-tag">Version {doc.version}</span>}
+                </div>
+                <nav className="uw-tabs" aria-label="Legal documents">
+                  <Link to="/terms" className={isTerms ? 'is-active' : undefined} aria-current={isTerms ? 'page' : undefined}>Terms</Link>
+                  <Link to="/privacy" className={!isTerms ? 'is-active' : undefined} aria-current={!isTerms ? 'page' : undefined}>Privacy</Link>
+                </nav>
+              </div>
+              {loading ? (
+                <div className="uw-legal__loading" role="status" aria-label="Loading document">
+                  <div /><div /><div /><div />
+                </div>
+              ) : doc ? (
+                <article
+                  ref={bodyRef}
+                  className="uw-prose"
+                  dangerouslySetInnerHTML={{ __html: html || '' }}
                 />
-              </article>
-            </GlassCard>
-          ) : (
-            <div className="gw-legal-empty card">
-              <p>Unable to load this page. Please try again later.</p>
-              <MagneticButton variant="primary" to="/">
-                <ArrowLeft size={16} />
-                Return Home
-              </MagneticButton>
+              ) : (
+                <div className="uw-legal__empty">
+                  <p>Unable to load this page. Please try again later.</p>
+                  <Link to="/" className="uw-btn uw-btn--primary">
+                    <ArrowLeft size={16} /> Return Home
+                  </Link>
+                </div>
+              )}
             </div>
-          )}
-
-          <div className="gw-legal-footer-actions">
-            <Link to={isTerms ? '/privacy' : '/terms'} className="gw-legal-footer-actions__alt">
-              View {isTerms ? 'Privacy Policy' : 'Terms & Conditions'} →
-            </Link>
           </div>
         </main>
-
         <Footer section={getSection('site_footer')} />
       </div>
     </div>

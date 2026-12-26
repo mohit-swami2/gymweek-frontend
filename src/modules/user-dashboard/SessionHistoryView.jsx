@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Search, Filter, Copy, Download, Calendar, Dumbbell, ChevronRight, History, TrendingUp,
+  Search, Filter, Copy, Download, Calendar, Dumbbell, ChevronRight, Timer, TrendingUp, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
@@ -10,6 +10,7 @@ import { ComparisonPanel } from '../workout-logger/ComparisonPanel.jsx';
 import { ExportHistoryModal } from '../export/ExportHistoryModal.jsx';
 import { Modal } from '../../common/components/Modal.jsx';
 import { DatePickerField } from '../../common/components/DatePickerField.jsx';
+import { PageHero } from '../../common/components/PageHero.jsx';
 import './session-history.css';
 import './view-skeletons.css';
 
@@ -38,6 +39,7 @@ export function SessionHistoryView() {
   const [filters, setFilters] = useState({ from: '', to: '', dayOfWeek: '', search: '' });
   const [exportOpen, setExportOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+  const detailRequest = useRef(0);
   const [useSplitPane, setUseSplitPane] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
 
   useEffect(() => {
@@ -64,21 +66,31 @@ export function SessionHistoryView() {
   }, [filters]);
 
   const openSession = useCallback(async (session) => {
+    const request = ++detailRequest.current;
     setSelected(session);
     if (!useSplitPane) setDetailOpen(true);
     setDetailLoading(true);
     setComparison(null);
     try {
       const res = await fitnessApi.getSessionComparison(session._id);
-      setComparison(res.data[0]);
+      if (request === detailRequest.current) setComparison(res.data[0]);
     } catch {
-      toast.error('Could not load comparison');
+      if (request === detailRequest.current) toast.error('Could not load comparison');
     } finally {
-      setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(false);
     }
   }, [useSplitPane]);
 
   useEffect(() => { loadSessions(); }, [loadSessions]);
+
+  useEffect(() => {
+    if (useSplitPane && !loading && sessions.length === 0 && selected) {
+      detailRequest.current += 1;
+      setSelected(null);
+      setComparison(null);
+      setDetailLoading(false);
+    }
+  }, [useSplitPane, loading, sessions.length, selected]);
 
   useEffect(() => {
     if (!useSplitPane || loading || sessions.length === 0) return;
@@ -118,23 +130,17 @@ export function SessionHistoryView() {
   return (
     <div className="session-history">
       <div className="session-history__top">
-      <motion.header
-        className="session-history__header"
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
-        <div className="session-history__header-text">
-          <div className="session-history__eyebrow">
-            <History size={16} /> Training archive
-          </div>
-          <h1>Workout History</h1>
-          <p>Every logged session — planned vs actual, notes, and exports</p>
-        </div>
-        <button type="button" className="btn-secondary session-history__export-btn" onClick={() => setExportOpen(true)}>
-          <Download size={14} /> Export History
-        </button>
-      </motion.header>
+      <PageHero
+        className="training-hero"
+        eyebrow="Training archive"
+        title="Workout History"
+        description="Every logged session — planned vs actual, notes, and exports."
+        actions={(
+          <button type="button" className="btn-secondary training-hero__primary" onClick={() => setExportOpen(true)}>
+            <Download size={14} /> Export History
+          </button>
+        )}
+      />
 
       <motion.div
         className={`session-history__stats${loading ? ' session-history__stats--loading' : ''}`}
@@ -144,7 +150,7 @@ export function SessionHistoryView() {
       >
         {loading ? (
           <>
-            {[0, 1, 2].map((i) => (
+            {[0, 1, 2, 3].map((i) => (
               <div key={i} className="session-history__stat session-history__stat-skeleton view-skeleton" />
             ))}
           </>
@@ -165,6 +171,11 @@ export function SessionHistoryView() {
               <strong>{sessions.filter((s) => s.loggingMode === 'bulk').length}</strong>
               <span>Post-gym logs</span>
             </div>
+            <div className="session-history__stat">
+              <Timer size={18} />
+              <strong>{sessions.filter((s) => s.loggingMode === 'live').length}</strong>
+              <span>Live sessions</span>
+            </div>
           </>
         )}
       </motion.div>
@@ -184,8 +195,13 @@ export function SessionHistoryView() {
         </select>
         <div className="session-history__search">
           <Search size={14} />
-          <input placeholder="Search notes…" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
+          <input aria-label="Search notes" placeholder="Search notes…" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
         </div>
+        {Object.values(filters).some(Boolean) && (
+          <button type="button" className="btn-secondary session-history__clear" onClick={() => setFilters({ from: '', to: '', dayOfWeek: '', search: '' })}>
+            <X size={14} /> Clear filters
+          </button>
+        )}
       </motion.div>
       </div>
 
@@ -202,8 +218,10 @@ export function SessionHistoryView() {
         {!loading && sessions.length === 0 && (
           <motion.div className="session-history__empty card" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
             <Dumbbell size={40} color="var(--color-primary)" />
-            <h3>No workouts yet</h3>
-            <p>Log your first session after the gym — it will appear here with full comparison data.</p>
+            <h3>{Object.values(filters).some(Boolean) ? 'No matching workouts' : 'No workouts yet'}</h3>
+            <p>{Object.values(filters).some(Boolean)
+              ? 'Try changing or clearing your filters to see more sessions.'
+              : 'Log your first session after the gym — it will appear here with full comparison data.'}</p>
             <button type="button" className="btn-primary" onClick={() => navigate('/log')}>Log a Workout</button>
           </motion.div>
         )}
@@ -216,7 +234,8 @@ export function SessionHistoryView() {
                 type="button"
                 className={`session-history__item${selected?._id === s._id ? ' session-history__item--active' : ''}`}
                 variants={itemVariants}
-                whileHover={{ scale: 1.01, x: 4 }}
+                whileHover={{ scale: 1.005 }}
+                aria-pressed={selected?._id === s._id}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => openSession(s)}
               >
@@ -247,8 +266,6 @@ export function SessionHistoryView() {
             <>
               <div className="session-history__detail-header">
                 <h3 className="session-history__detail-title">
-                  {selected.dayOfWeek?.charAt(0).toUpperCase() + selected.dayOfWeek?.slice(1)}
-                  {' · '}
                   {new Date(selected.sessionDate).toLocaleDateString(undefined, {
                     weekday: 'long', month: 'short', day: 'numeric', year: 'numeric',
                   })}

@@ -1,6 +1,4 @@
-import { Link } from 'react-router-dom';
-import { Dumbbell } from 'lucide-react';
-import { navLinkTo } from './navUtils.js';
+import { WebsiteBrand, WebsiteLink } from './WebsiteBrand.jsx';
 
 const DEFAULT_LINKS = [
   { label: 'Privacy', href: '/privacy' },
@@ -16,23 +14,17 @@ export function Footer({ section }) {
   const copyright = content.copyright || 'GymWeek. All rights reserved.';
 
   return (
-    <footer className="gw-footer">
-      <div className="gw-container gw-footer__inner">
-        <div className="gw-footer__brand">
-          <span className="gw-nav__logo" style={{ width: 28, height: 28 }}>
-            <Dumbbell size={14} strokeWidth={2.5} />
-          </span>
-          <span className="gw-nav__name" style={{ fontSize: '0.875rem' }}>{content.brandName || 'GYMWEEK'}</span>
-        </div>
-        <div className="gw-footer__links">
-          {links.map((l) => (
-            <Link key={l.label} to={navLinkTo(l.href)}>{l.label}</Link>
-          ))}
-        </div>
-        <div className="gw-footer__copy">
-          &copy; {new Date().getFullYear()} {copyright}
-        </div>
+    <footer className="uw-footer">
+      <div>
+        <WebsiteBrand name={content.brandName || 'GYMWEEK'} />
+        <p>Your week. Your strength.</p>
       </div>
+      <nav className="uw-footer__links" aria-label="Footer navigation">
+        {links.map((l, i) => (
+          <WebsiteLink key={`${l.label}-${i}`} href={l.href}>{l.label}</WebsiteLink>
+        ))}
+      </nav>
+      <small>&copy; {new Date().getFullYear()} {copyright}</small>
     </footer>
   );
 }
