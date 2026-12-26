@@ -11,6 +11,7 @@ import { ExportHistoryModal } from '../export/ExportHistoryModal.jsx';
 import { Modal } from '../../common/components/Modal.jsx';
 import { DatePickerField } from '../../common/components/DatePickerField.jsx';
 import { PageHero } from '../../common/components/PageHero.jsx';
+import { SkeletonBlock, SkeletonRows } from '../../common/components/Skeleton.jsx';
 import './session-history.css';
 import './view-skeletons.css';
 
@@ -151,7 +152,12 @@ export function SessionHistoryView() {
         {loading ? (
           <>
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="session-history__stat session-history__stat-skeleton view-skeleton" />
+              <div key={i} className="gw-sk-card gw-sk-stat" aria-hidden="true">
+                <div className="gw-sk-stack gw-sk-grow">
+                  <SkeletonBlock width="55%" height={12} />
+                  <SkeletonBlock width="35%" height={28} />
+                </div>
+              </div>
             ))}
           </>
         ) : (
@@ -208,10 +214,8 @@ export function SessionHistoryView() {
       <div className={`session-history__body${useSplitPane ? ' session-history__body--split' : ''}`}>
       <div className="session-history__list-wrap">
         {loading && (
-          <div className="session-history__loading">
-            {[0, 1, 2, 3].map((i) => (
-              <motion.div key={i} className="session-history__skeleton" animate={{ opacity: [0.4, 0.8, 0.4] }} transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.1 }} />
-            ))}
+          <div className="gw-sk-history-list gw-sk-stack" role="status" aria-label="Loading workout history" aria-busy="true">
+            <SkeletonRows count={4} />
           </div>
         )}
 
@@ -256,7 +260,14 @@ export function SessionHistoryView() {
 
       {useSplitPane && (
         <aside className="session-history__detail">
-          {!selected && (
+          {!selected && loading && (
+            <div className="gw-sk-stack gw-sk-section" role="status" aria-label="Loading workout details">
+              <SkeletonBlock width="50%" height={28} />
+              <SkeletonBlock width="75%" height={14} />
+              <SkeletonRows count={4} />
+            </div>
+          )}
+          {!selected && !loading && (
             <div className="session-history__detail-empty">
               <Dumbbell size={40} color="var(--color-primary)" />
               <p>Select a session from the list to view full comparison</p>
@@ -280,7 +291,7 @@ export function SessionHistoryView() {
                 </div>
               </div>
               <div className="session-history__detail-scroll">
-                {detailLoading && <p className="session-history__muted">Loading comparison…</p>}
+                {detailLoading && <div role="status" aria-label="Loading comparison"><SkeletonRows count={4} /></div>}
                 {!detailLoading && (
                   comparison
                     ? <ComparisonPanel comparison={comparison} embedded />
@@ -325,7 +336,7 @@ export function SessionHistoryView() {
           </>
         )}
       >
-        {detailLoading && <p className="session-history__muted">Loading comparison…</p>}
+        {detailLoading && <div role="status" aria-label="Loading comparison"><SkeletonRows count={4} /></div>}
         {!detailLoading && selected && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             {selected.overallNote && (

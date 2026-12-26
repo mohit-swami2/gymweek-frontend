@@ -1,22 +1,31 @@
-import '../user-dashboard/view-skeletons.css';
+import { SkeletonBlock, SkeletonHero, SkeletonRows } from '../../common/components/Skeleton.jsx';
 
 export function WorkoutLogSkeleton() {
   return (
-    <div className="workout-log workout-log--page" aria-hidden="true" aria-busy="true">
-      <div className="workout-log__toolbar">
-        <div className="bulk-log__mode-tabs">
-          <div className="view-skeleton workout-log-skeleton__tab" />
-          <div className="view-skeleton workout-log-skeleton__tab" />
+    <div className="gw-sk-page" role="status" aria-label="Loading workout" aria-busy="true">
+      <SkeletonHero />
+      <div className="gw-sk-between gw-sk-workout-toolbar">
+        <div className="gw-sk-actions" style={{ marginTop: 0 }}>
+          <SkeletonBlock width={140} height={40} radius={999} />
+          <SkeletonBlock width={140} height={40} radius={999} />
         </div>
-        <div className="view-skeleton workout-log-skeleton__weekbar" />
+        <SkeletonBlock width={160} height={40} radius={999} />
       </div>
-      <div className="workout-log__content">
-        <div className="workout-log-panel">
-          <div className="view-skeleton workout-log-skeleton__hero" />
-          <div className="view-skeleton workout-log-skeleton__bar" />
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="view-skeleton workout-log-skeleton__card" />
+      <div className="gw-sk-grid gw-sk-grid--dashboard">
+        <div className="gw-sk-stack" style={{ gap: 16 }}>
+          {Array.from({ length: 3 }, (_, i) => (
+            <div className="gw-sk-card" key={i}>
+              <SkeletonRows count={1} />
+              <SkeletonBlock height={44} radius={12} />
+            </div>
           ))}
+        </div>
+        <div className="gw-sk-card">
+          <SkeletonBlock width="60%" height={24} />
+          <SkeletonBlock height={12} />
+          <SkeletonBlock width="80%" height={12} />
+          <SkeletonBlock height={90} radius={12} />
+          <SkeletonBlock height={44} radius={999} />
         </div>
       </div>
     </div>

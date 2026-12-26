@@ -1,0 +1,131 @@
+@keyframes gw-button-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+:is(button, [role="button"], input)[data-gw-relative] {
+  position: relative !important;
+}
+
+:is(button, [role="button"], input)[data-gw-loading="true"] {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  cursor: progress !important;
+}
+
+:is(button, [role="button"])[data-gw-loading="true"] > * {
+  opacity: 0 !important;
+}
+
+:is(button, [role="button"], input)[data-gw-loading="true"]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  border: 2px solid var(--gw-loader-color, currentColor) !important;
+  border-right-color: transparent !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: gw-button-spin 0.7s linear infinite !important;
+  pointer-events: none !important;
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, [role="button"], input)[data-gw-loading="true"]::after {
+    animation-duration: 1.4s !important;
+  }
+}
+
+:is(button, [role="button"])[data-gw-loading="preserve"] {
+  cursor: progress !important;
+}
+
+:is(button, [role="button"])[data-gw-loading="preserve"]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 50% !important;
+  right: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: 18px !important;
+  height: 18px !important;
+  box-sizing: border-box !important;
+  border: 2px solid var(--gw-loader-color, currentColor) !important;
+  border-right-color: transparent !important;
+  border-radius: 50% !important;
+  background: var(--color-surface, #121411) !important;
+  transform: translateY(-50%) rotate(0deg);
+  animation: gw-button-spin-side 0.7s linear infinite !important;
+  pointer-events: none !important;
+  z-index: 3;
+}
+
+.user-mobile-nav button[data-gw-loading="preserve"]::after {
+  top: 4px !important;
+  right: 4px !important;
+  width: 11px !important;
+  height: 11px !important;
+  background: transparent !important;
+  transform: none;
+  animation-name: gw-button-spin-small !important;
+}
+
+label.exercise-modal__upload[data-gw-relative] { position: relative !important; }
+label.exercise-modal__upload[data-gw-loading] {
+  color: transparent !important;
+  cursor: progress !important;
+}
+label.exercise-modal__upload[data-gw-loading] > * { opacity: 0 !important; }
+label.exercise-modal__upload[data-gw-loading]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--gw-loader-color, currentColor);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gw-button-spin 0.7s linear infinite;
+}
+
+@keyframes gw-button-spin-side {
+  from { transform: translateY(-50%) rotate(0deg); }
+  to { transform: translateY(-50%) rotate(360deg); }
+}
+@keyframes gw-button-spin-small {
+  to { transform: rotate(360deg); }
+}
+a[data-gw-relative] { position: relative !important; }
+a[data-gw-loading="preserve"] { cursor: progress !important; }
+a[data-gw-loading="preserve"]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 50% !important;
+  right: 12px !important;
+  width: 16px !important;
+  height: 16px !important;
+  box-sizing: border-box !important;
+  border: 2px solid var(--gw-loader-color, currentColor) !important;
+  border-right-color: transparent !important;
+  border-radius: 50% !important;
+  animation: gw-button-spin-side 0.7s linear infinite !important;
+  pointer-events: none !important;
+  z-index: 3;
+}

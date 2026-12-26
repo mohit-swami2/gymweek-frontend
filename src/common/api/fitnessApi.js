@@ -1,4 +1,5 @@
 import { websiteApi } from './client.js';
+import { __gwTrackRequest } from '../utils/buttonLoading.js';
 import { toLocalDateString } from '../utils/dateUtils.js';
 import { compressImage } from '../utils/imageCompression.js';
 
@@ -90,11 +91,11 @@ export const fitnessApi = {
     const { uploadUrl, s3Key } = presign.data?.[0] || {};
     if (!uploadUrl || !s3Key) throw new Error('Could not prepare photo upload');
 
-    const putRes = await fetch(uploadUrl, {
+    const putRes = await __gwTrackRequest(() => fetch(uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': compressed.type },
       body: compressed,
-    });
+    }));
     if (!putRes.ok) throw new Error('Photo upload failed');
 
     return websiteApi.post('/photos', {

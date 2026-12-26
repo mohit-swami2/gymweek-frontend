@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Send, RefreshCw } from 'lucide-react';
@@ -91,7 +92,7 @@ export function TelegramSettings() {
         {status?.connected && <span className="tg-connected">Connected</span>}
       </div>
 
-      {!status && <p className="tg-muted">Loading Telegram settings…</p>}
+      {!status && <div role="status" aria-label="Loading Telegram settings" aria-busy="true" style={{ width: '100%' }}><SkeletonRows count={3} /></div>}
       {status?.error && <p className="tg-error">{status.error} <button type="button" className="tg-secondary" onClick={load}><RefreshCw size={14} /> Retry</button></p>}
 
       {status && !status.error && !status.configured && (

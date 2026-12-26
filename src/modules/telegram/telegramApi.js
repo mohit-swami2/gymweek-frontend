@@ -1,10 +1,15 @@
 import { API_BASE_URL } from '../../config/api.js';
+import { __gwTrackRequest } from '../../common/utils/buttonLoading.js';
 
 export const telegramWebApp = () => window.Telegram?.WebApp;
 
 const pendingWellness = new Map();
 
-export async function tgApi(path, options = {}) {
+export function tgApi(path, options = {}) {
+  return __gwTrackRequest(() => executeTelegram(path, options));
+}
+
+async function executeTelegram(path, options = {}) {
   const { method = 'GET', mini = false, blob = false } = options;
   if (method !== 'GET') {
     pendingWellness.clear();

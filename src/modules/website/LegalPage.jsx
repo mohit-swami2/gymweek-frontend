@@ -1,3 +1,4 @@
+import { SkeletonBlock } from '../../common/components/Skeleton.jsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -144,9 +145,7 @@ export function LegalPage({ type }) {
                 </nav>
               </div>
               {loading ? (
-                <div className="uw-legal__loading" role="status" aria-label="Loading document">
-                  <div /><div /><div /><div />
-                </div>
+                <div className="gw-sk-card gw-sk-section" role="status" aria-label="Loading document"><SkeletonBlock width="40%" height={28} /><SkeletonBlock width="100%" height={14} /><SkeletonBlock width="95%" height={14} /><SkeletonBlock width="100%" height={14} /><SkeletonBlock width="80%" height={14} /><SkeletonBlock width="100%" height={14} /><SkeletonBlock width="90%" height={14} /><SkeletonBlock width="60%" height={14} /></div>
               ) : doc ? (
                 <article
                   ref={bodyRef}

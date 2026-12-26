@@ -1,0 +1,365 @@
+@keyframes gw-skeleton-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+.gw-sk-page,
+.gw-sk-stack,
+.gw-sk-rows {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gw-sk-page { gap: 20px; padding: 0; margin: 0; flex-shrink: 0; }
+.gw-sk-stack { gap: 12px; }
+.gw-sk-rows { gap: 12px; }
+.gw-sk-grow { flex: 1; width: auto; }
+
+.gw-sk-block {
+  display: block;
+  flex-shrink: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--color-text, #f0f0f0) 6%, var(--color-surface, #121411)) 20%,
+    color-mix(in srgb, var(--color-text, #f0f0f0) 13%, var(--color-surface, #121411)) 50%,
+    color-mix(in srgb, var(--color-text, #f0f0f0) 6%, var(--color-surface, #121411)) 80%
+  );
+  background-size: 200% 100%;
+  animation: gw-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.gw-sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 24px;
+  margin: 0;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 22px;
+  background: var(--color-surface, #121411);
+}
+
+.gw-sk-page .gw-sk-hero,
+.gw-sk-hero {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 196px;
+  padding: 30px 32px;
+  border-radius: 26px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--color-primary, #c8ff00) 12%, var(--color-surface, #121411)), var(--color-surface, #121411));
+}
+
+.gw-sk-hero > .gw-sk-stack { flex: 1; gap: 14px; }
+.gw-sk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
+
+.gw-sk-stats {
+  display: grid;
+  grid-template-columns: repeat(var(--gw-sk-columns, 4), minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.gw-sk-stat {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 112px;
+  padding: 20px;
+}
+
+.gw-sk-stat .gw-sk-stack { gap: 10px; }
+
+.gw-sk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.gw-sk-grid--dashboard { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.gw-sk-grid--profile { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+.gw-sk-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.gw-sk-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.gw-sk-rows > .gw-sk-row { padding: 12px 0; }
+.gw-sk-rows > .gw-sk-row + .gw-sk-row { border-top: 1px solid var(--color-border, rgba(255, 255, 255, 0.08)); }
+.gw-sk-rows.gw-sk-card > .gw-sk-row:first-child { padding-top: 0; }
+.gw-sk-rows.gw-sk-card > .gw-sk-row:last-child { padding-bottom: 0; }
+.gw-sk-row .gw-sk-stack { gap: 9px; }
+
+.gw-sk-section { gap: 18px; }
+.gw-sk-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 190px;
+  width: 100%;
+  padding-top: 12px;
+  box-sizing: border-box;
+}
+.gw-sk-chart > .gw-sk-block { flex: 1; min-width: 0; }
+
+.gw-sk-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+.gw-sk-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.gw-sk-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.gw-sk-table { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+.gw-sk-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(64px, 0.6fr);
+  align-items: center;
+  gap: 20px;
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+}
+.gw-sk-table-row:last-child { border-bottom: 0; }
+.gw-sk-table-row--head { padding-top: 4px; padding-bottom: 14px; }
+.gw-sk-table-row > :last-child { justify-self: end; }
+
+.gw-sk-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--color-background, #080808);
+  box-sizing: border-box;
+}
+.gw-sk-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 256px;
+  flex-shrink: 0;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  border-right: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  background: var(--color-surface, #121411);
+}
+.gw-sk-nav { display: flex; flex-direction: column; gap: 12px; }
+.gw-sk-main {
+  flex: 1;
+  min-width: 0;
+  padding: 28px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.gw-sk-history-list { gap: 12px; }
+.gw-sk-history-list > .gw-sk-row {
+  padding: 16px;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 16px;
+  background: var(--color-surface, #121411);
+}
+
+@media (max-width: 1100px) {
+  .gw-sk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .gw-sk-grid,
+  .gw-sk-grid--dashboard,
+  .gw-sk-grid--profile { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .gw-sk-grid--three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gw-sk-shell { flex-direction: column; }
+  .gw-sk-sidebar {
+    width: 100%;
+    padding: 14px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  }
+  .gw-sk-sidebar .gw-sk-nav { display: none; }
+  .gw-sk-main { padding: 16px; }
+}
+
+@media (max-width: 600px) {
+  .gw-sk-page { gap: 16px; }
+  .gw-sk-card { padding: 16px; border-radius: 18px; gap: 14px; }
+  .gw-sk-page .gw-sk-hero,
+  .gw-sk-hero { min-height: 0; padding: 20px; border-radius: 22px; }
+  .gw-sk-hero-art { display: none; }
+  .gw-sk-hero-title { width: 85% !important; height: 34px !important; }
+  .gw-sk-stats { gap: 12px; }
+  .gw-sk-stat { padding: 14px; min-height: 96px; }
+  .gw-sk-stat-icon { display: none; }
+  .gw-sk-grid--three,
+  .gw-sk-fields { grid-template-columns: minmax(0, 1fr); }
+  .gw-sk-fields { gap: 16px; }
+  .gw-sk-week { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .gw-sk-row { gap: 10px; }
+  .gw-sk-row-icon { width: 32px !important; height: 32px !important; }
+  .gw-sk-row-end { width: 40px !important; }
+  .gw-sk-chart { height: 150px; gap: 6px; }
+  .gw-sk-table-row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 12px 16px;
+    padding: 16px 0;
+  }
+  .gw-sk-table-row--head { display: none; }
+  .gw-sk-table-row > :last-child { justify-self: start; }
+}
+
+.user-shell .user-shell__main > .gw-sk-page {
+  display: flex;
+  gap: 18px;
+}
+.user-shell .user-shell__main > .gw-sk-page > *,
+.gw-sk-page > * { flex-shrink: 0; }
+
+.user-shell__main .progress-view .gw-sk-progress-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.user-shell__main .progress-view .gw-sk-progress-stats .gw-sk-stat-icon { display: none; }
+
+@media (max-width: 1100px) {
+  .user-shell__main .progress-view .gw-sk-progress-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .user-shell .user-shell__main > .gw-sk-page { gap: 16px; }
+}
+@media (max-width: 600px) {
+  .user-shell__main .progress-view .gw-sk-progress-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .user-shell__main .progress-view .gw-sk-progress-stats > :last-child { grid-column: 1 / -1; }
+}
+
+.admin-main > .gw-sk-page { overflow-y: auto; min-height: 0; flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-sk-block { animation: none; }
+}
+
+.session-history .gw-sk-history-list .gw-sk-rows > .gw-sk-row {
+  padding: 16px;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 16px;
+  background: var(--color-surface, #121411);
+}
+
+.gw-sk-page > * + * { margin-top: 20px; }
+.gw-sk-page { display: block; }
+
+@media (max-width: 600px) {
+  .gw-sk-page > * + * { margin-top: 16px; }
+  .gw-sk-page > .gw-sk-between {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .gw-sk-page > .gw-sk-between > .gw-sk-grow { flex: none; width: 100%; }
+  .gw-sk-page > .gw-sk-between > .gw-sk-actions { margin-top: 0; }
+}
+
+.session-history__detail > .gw-sk-stack {
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.gw-sk-block {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--color-text, #f0f0f0) 9%, var(--color-surface, #121411)) 20%,
+    color-mix(in srgb, var(--color-text, #f0f0f0) 17%, var(--color-surface, #121411)) 50%,
+    color-mix(in srgb, var(--color-text, #f0f0f0) 9%, var(--color-surface, #121411)) 80%
+  );
+  background-size: 200% 100%;
+}
+
+@media (max-width: 600px) {
+  .session-history__detail > .gw-sk-stack { padding: 16px; }
+  .gw-sk-table-row {
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: 12px;
+  }
+  .gw-sk-table-row > :nth-child(2),
+  .gw-sk-table-row > :nth-child(3) { display: none; }
+  .gw-sk-table-row > :last-child { justify-self: end; width: 48px !important; }
+}
+
+.cms-sections-page__sidebar > [role="status"] {
+  margin: 12px 0 20px;
+}
+
+.admin-page__body > .gw-sk-table {
+  padding-top: 8px;
+}
+
+@media (min-width: 901px) {
+  .user-shell .user-shell__main .session-history .session-history__filters {
+    align-items: end;
+  }
+  .user-shell .user-shell__main .session-history .session-history__filters > * {
+    align-self: end;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .gw-sk-grid--profile {
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 1100px) {
+  .profile-page .gw-sk-stats > .gw-sk-stat:last-child:nth-child(odd),
+  .gw-sk-profile > .gw-sk-stats > .gw-sk-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .gw-sk-page > .gw-sk-workout-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .gw-sk-workout-toolbar > .gw-sk-actions {
+    display: contents;
+  }
+  .gw-sk-workout-toolbar > .gw-sk-actions > .gw-sk-block {
+    width: 100% !important;
+  }
+  .gw-sk-workout-toolbar > .gw-sk-block {
+    grid-column: 1 / -1;
+    width: 100% !important;
+  }
+}
+
+.gw-sk-progress-chart {
+  height: 240px;
+  padding: 12px 0 0;
+}

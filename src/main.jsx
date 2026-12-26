@@ -1,3 +1,4 @@
+import './common/utils/buttonLoading.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -28,3 +29,4 @@ import './common/components/page-hero.css';
 import './unified-website.css';
 import './unified-training.css';
 import './unified-admin.css';
+import './loading-ui.css';

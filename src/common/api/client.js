@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL, ADMIN_API_BASE, WEBSITE_API_BASE } from '../../config/api.js';
+import { __gwTrackRequest } from '../utils/buttonLoading.js';
 
 const parseResponse = (body) => ({
   data: body.data ?? [],
@@ -76,6 +77,11 @@ const createClient = (baseURL, tokenKey) => {
         pending.clear();
       }
     };
+  }
+
+  for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
+    const execute = client[method].bind(client);
+    client[method] = (...args) => __gwTrackRequest(() => execute(...args));
   }
 
   return client;

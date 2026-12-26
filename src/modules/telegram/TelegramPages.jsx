@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -106,7 +107,7 @@ export function TelegramMiniApp() {
             <a href="/dashboard" className="tg-error__link">Go to GymWeek dashboard</a>
           </div>
         )}
-        {!day && !error && <div className="tg-card">Loading your workout…</div>}
+        {!day && !error && <div className="tg-card"><div role="status" aria-label="Loading your workout" aria-busy="true" style={{ width: '100%' }}><SkeletonRows count={4} /></div></div>}
         {session ? (
           <DetailedWorkout key={session._id} initialSession={session} mini onBack={() => {
             setSession(null);
@@ -216,7 +217,7 @@ export function WebsiteDetailedWorkout() {
             <button type="button" className="tg-secondary" onClick={() => navigate('/history')}>Back to history</button>
           </div>
         )}
-        {!session && !error && <div className="tg-card">Loading workout…</div>}
+        {!session && !error && <div className="tg-card"><div role="status" aria-label="Loading workout" aria-busy="true" style={{ width: '100%' }}><SkeletonRows count={4} /></div></div>}
         {session && <DetailedWorkout key={session._id} initialSession={session} onBack={() => navigate('/history')} />}
       </main>
     </div>

@@ -1,3 +1,4 @@
+import { SkeletonBlock } from '../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Droplets, RefreshCw } from 'lucide-react';
@@ -79,7 +80,7 @@ export function WellnessCard({ mini = false }) {
       </div>
 
       {error && <p className="tg-error" role="alert">{error}</p>}
-      {!data && !error && <p className="tg-muted">Loading wellness…</p>}
+      {!data && !error && <div role="status" aria-label="Loading wellness" aria-busy="true" style={{ width: '100%' }}><div className="gw-sk-grid"><SkeletonBlock height={120} radius={16} /><SkeletonBlock height={120} radius={16} /></div></div>}
       {today && (
         <div className="tg-stack">
           <div className="tg-wellness__layout">

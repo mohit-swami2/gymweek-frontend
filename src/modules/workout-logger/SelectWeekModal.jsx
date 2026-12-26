@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -107,7 +108,7 @@ export function SelectWeekModal({ open, onClose, onConfirm, title = 'Select work
     <Modal open={open} onClose={onClose} title={title} size="lg" scrollBody footer={footer}>
       <div className="week-select">
         {loading ? (
-          <div className="week-select__loading">Loading configured weeks…</div>
+          <div role="status" aria-label="Loading configured weeks" aria-busy="true" style={{ width: '100%' }}><SkeletonRows count={3} /></div>
         ) : plans.length === 0 ? (
           <div className="week-select__empty">
             <CalendarDays size={40} color="var(--color-primary)" />

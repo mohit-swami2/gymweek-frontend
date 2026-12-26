@@ -15,11 +15,32 @@ import { AdminResetPasswordPage } from './modules/auth/AdminResetPasswordPage.js
 import { UserDashboardLayout } from './modules/user-dashboard/UserDashboardLayout.jsx';
 import { AdminDashboardLayout } from './modules/admin-dashboard/AdminDashboardLayout.jsx';
 import { AdminShellSkeleton } from './modules/admin-dashboard/AdminSkeleton.jsx';
+import { DashboardSkeleton } from './modules/user-dashboard/DashboardSkeleton.jsx';
+import { PlannerSkeleton } from './modules/planner/PlannerSkeleton.jsx';
+import { WorkoutLogSkeleton } from './modules/workout-logger/WorkoutLogSkeleton.jsx';
+import { ProfileSkeleton } from './modules/user-dashboard/ProfileSkeleton.jsx';
+import { SkeletonShell, SkeletonHero, SkeletonStats, SkeletonRows } from './common/components/Skeleton.jsx';
 import { TelegramMiniApp, WebsiteDetailedWorkout } from './modules/telegram/TelegramPages.jsx';
 
 function UserRoute({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>Loading...</div>;
+  const { pathname } = useLocation();
+  if (loading) {
+    let content = <DashboardSkeleton />;
+    if (pathname.startsWith('/planner')) content = <PlannerSkeleton />;
+    else if (pathname.startsWith('/log') || pathname.startsWith('/workout/')) content = <WorkoutLogSkeleton />;
+    else if (pathname.startsWith('/profile')) content = <ProfileSkeleton />;
+    else if (pathname.startsWith('/history') || pathname.startsWith('/progress')) {
+      content = (
+        <div className="gw-sk-page">
+          <SkeletonHero />
+          <SkeletonStats count={4} />
+          <SkeletonRows count={4} card />
+        </div>
+      );
+    }
+    return <SkeletonShell>{content}</SkeletonShell>;
+  }
   if (!user) return <Navigate to="/auth/login" replace />;
   return children;
 }

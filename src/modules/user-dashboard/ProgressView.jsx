@@ -7,6 +7,7 @@ import { Dumbbell, TrendingUp, Trophy, Calendar } from 'lucide-react';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { ProgressStatDetailModal } from './ProgressStatDetailModal.jsx';
 import { PageHero } from '../../common/components/PageHero.jsx';
+import { SkeletonChartBars, SkeletonStats } from '../../common/components/Skeleton.jsx';
 import './progress.css';
 
 const RANGES = [
@@ -108,7 +109,7 @@ export function ProgressView() {
         className="training-hero"
         eyebrow="See how far you’ve come"
         title="Your progress"
-        description={summary ? 'Track volume trends and personal records over time.' : 'Loading your training history…'}
+        description="Track volume trends and personal records over time."
         actions={(
 <div className="progress-range-tabs" role="tablist" aria-label="Volume range">
         {RANGES.map((r) => (
@@ -128,9 +129,7 @@ export function ProgressView() {
       />
 
       {loading && !summary ? (
-        <div className="progress-loading-grid">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="progress-skeleton" />)}
-        </div>
+        <SkeletonStats count={5} className="gw-sk-progress-stats" />
       ) : (
         <div className="progress-stats">
           <AnimatedStat
@@ -189,7 +188,7 @@ export function ProgressView() {
               <div className="progress-chart-card__sub">Weekly load (kg)</div>
             </div>
           </div>
-          <ResponsiveContainer width="100%" height={240}>
+          {loading ? <SkeletonChartBars /> : <ResponsiveContainer width="100%" height={240}>
             <BarChart data={volumeData}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
               <XAxis dataKey="periodLabel" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -197,7 +196,7 @@ export function ProgressView() {
               <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(59,130,246,0.08)' }} />
               <Bar dataKey="totalVolume" fill="var(--color-primary)" radius={[6, 6, 0, 0]} animationDuration={800} />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </motion.div>
 
         <motion.div
@@ -212,7 +211,7 @@ export function ProgressView() {
               <div className="progress-chart-card__sub">Max weight vs estimated 1RM</div>
             </div>
           </div>
-          <ResponsiveContainer width="100%" height={240}>
+          {loading ? <SkeletonChartBars /> : <ResponsiveContainer width="100%" height={240}>
             <LineChart data={prChartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
               <XAxis dataKey="lift" tick={{ fill: 'var(--color-text-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -221,7 +220,7 @@ export function ProgressView() {
               <Line type="monotone" dataKey="current" name="Max" stroke="var(--color-primary)" strokeWidth={2.5} dot={{ fill: 'var(--color-primary)', r: 4 }} animationDuration={900} />
               <Line type="monotone" dataKey="orm" name="1RM est." stroke="var(--color-accent)" strokeWidth={2} strokeDasharray="4 4" dot={false} animationDuration={900} />
             </LineChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </motion.div>
       </div>
 

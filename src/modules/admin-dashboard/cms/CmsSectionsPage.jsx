@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -208,7 +209,7 @@ export function CmsSectionsPage() {
           <div className="cms-sections-page__workspace">
             <div className="card cms-sections-page__sidebar">
               <div className="admin-card-head"><h2>Page sections</h2></div>
-              {loading && <p className="admin-muted">Loading sections…</p>}
+              {loading && <div role="status" aria-label="Loading sections" aria-busy="true" style={{ width: '100%' }}><SkeletonRows count={3} /></div>}
               {!loading && !items.length && <p className="admin-muted">No website sections found.</p>}
               {filteredPages.filter((p) => !p.managedElsewhere).map((page) => (
                 <div key={page.id} className="cms-sections-page__group">
@@ -326,7 +327,7 @@ export function CmsSectionsPage() {
                 </>
               ) : (
                 <div className="card cms-sections-page__empty">
-                  {loading ? 'Loading content…' : 'Select a section to edit its content.'}
+                  {loading ? <div role="status" aria-label="Loading content" aria-busy="true" style={{ width: '100%' }}><SkeletonRows count={4} /></div> : 'Select a section to edit its content.'}
                 </div>
               )}
             </div>

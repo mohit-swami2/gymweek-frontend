@@ -1,3 +1,4 @@
+import { SkeletonHero, SkeletonStats } from '../../common/components/Skeleton.jsx';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -59,9 +60,7 @@ export function LandingPage() {
       <div className="landing-page__content uw-container">
         <Navbar section={getSection('site_navbar')} />
         {!ready ? (
-          <main className="uw-loading" role="status" aria-label={meta.loaderLabel || 'Loading'}>
-            <div className="uw-loading__hero" />
-          </main>
+          <main className="gw-sk-page" role="status" aria-label={meta.loaderLabel || 'Loading'} style={{ padding: '32px 0' }}><SkeletonHero /><SkeletonStats count={3} /></main>
         ) : (
           <main className="landing-page__main">
             <Hero section={getSection('hero_section')} />

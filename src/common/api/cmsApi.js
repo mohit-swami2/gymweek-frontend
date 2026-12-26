@@ -1,4 +1,5 @@
 import { adminApi } from './client.js';
+import { __gwTrackRequest } from '../utils/buttonLoading.js';
 import { API_BASE_URL } from '../../config/api.js';
 
 const crud = (basePath) => ({
@@ -31,7 +32,10 @@ export const dashboardApi = {
   exportReport: () => adminApi.get('/dashboard/export'),
 };
 
-export const uploadAdminFile = async (file, folder = 'admin') => {
+export const uploadAdminFile = (file, folder = 'admin') =>
+  __gwTrackRequest(() => performAdminUpload(file, folder));
+
+const performAdminUpload = async (file, folder = 'admin') => {
   const form = new FormData();
   form.append('file', file);
   form.append('folder', folder);

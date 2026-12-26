@@ -4,6 +4,7 @@ import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, Plus, SkipForward, 
 import { PageHero } from '../../common/components/PageHero.jsx';
 import { notifyStreakUpdated } from '../user-dashboard/streakEvents.js';
 import { tgApi, download } from './telegramApi.js';
+import { beginDeferredButtonAction, finishDeferredButtonActions, takeDeferredButtonActions } from '../../common/utils/buttonLoading.js';
 import { ExerciseMedia } from '../workout-logger/ExerciseMedia.jsx';
 
 const MOODS = [
@@ -59,6 +60,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
 
   const flush = useCallback(() => {
     clearTimeout(timer.current);
+    const finishLoading = takeDeferredButtonActions();
     const run = async () => {
       if (!dirty.current) return true;
       const snapshot = current.current;
@@ -82,6 +84,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
     };
     const next = chain.current.then(run, run);
     chain.current = next;
+    next.then(finishLoading, finishLoading);
     return next;
   }, [mini]);
 
@@ -94,6 +97,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
     setSession(copy);
     setSaveState('pending');
     clearTimeout(timer.current);
+    beginDeferredButtonAction();
     timer.current = setTimeout(flush, 700);
   };
 
@@ -109,6 +113,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
       window.removeEventListener('beforeunload', beforeUnload);
       clearTimeout(timer.current);
       if (dirty.current) flush();
+      else finishDeferredButtonActions();
     };
   }, [flush]);
 

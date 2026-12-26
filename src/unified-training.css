@@ -36,7 +36,7 @@
 }
 
 /* Page foundations */
-.user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page) {
+.user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page, .gw-sk-page) {
   width: 100%;
   max-width: 1600px;
   height: 100%;
@@ -948,7 +948,7 @@
 
 /* Tablet and compact desktop */
 @media screen and (max-width: 1200px) {
-  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page) {
+  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page, .gw-sk-page) {
     padding: 22px 20px 36px;
   }
   .user-shell__main .progress-view .progress-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -989,7 +989,7 @@
 
 /* Mobile navigation */
 @media screen and (max-width: 900px) {
-  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page) {
+  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page, .gw-sk-page) {
     padding: 16px 16px calc(112px + env(safe-area-inset-bottom, 0px));
   }
   .user-shell__main .dashboard-hero__content { width: 70%; padding-left: 28px; }
@@ -1138,7 +1138,7 @@
 }
 
 @media screen and (max-width: 390px) {
-  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page) {
+  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page, .gw-sk-page) {
     padding-left: 12px; padding-right: 12px;
   }
   .tg-page.tg-page { padding-left: 12px; padding-right: 12px; }
@@ -1157,7 +1157,7 @@
 }
 
 @media screen and (max-width: 340px) {
-  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page) {
+  .user-shell .user-shell__main > :is(.dashboard-page, .planner, .planner--plan-step, .workout-log, .session-history, .progress-view, .profile-page, .gw-sk-page) {
     padding-left: 8px; padding-right: 8px;
   }
   .tg-page.tg-page { padding-left: 8px; padding-right: 8px; }

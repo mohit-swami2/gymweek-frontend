@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Download, X, CalendarRange, CheckSquare, Square } from 'lucide-react';
 import { toast } from 'sonner';
@@ -94,7 +95,7 @@ export function ExportHistoryModal({ open, onClose }) {
         </p>
 
         {loading ? (
-          <div className="export-history__loading">Loading your history…</div>
+          <div role="status" aria-label="Loading your history" aria-busy="true" style={{ width: '100%' }}><SkeletonRows count={3} /></div>
         ) : weeks.length === 0 ? (
           <div className="export-history__empty">
             <CalendarRange size={32} />

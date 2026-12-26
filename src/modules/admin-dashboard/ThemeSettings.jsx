@@ -1,3 +1,4 @@
+import { SkeletonBlock } from '../../common/components/Skeleton.jsx';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Dumbbell } from 'lucide-react';
@@ -39,7 +40,7 @@ function ExportSheetThemes({ compact = false }) {
     }
   };
 
-  if (loading) return <p className="admin-page__loading">Loading sheet themes…</p>;
+  if (loading) return <div role="status" aria-label="Loading sheet themes" aria-busy="true" style={{ width: '100%' }}><div className="gw-sk-grid"><SkeletonBlock height={150} radius={18} /><SkeletonBlock height={150} radius={18} /></div></div>;
 
   return (
     <div>
