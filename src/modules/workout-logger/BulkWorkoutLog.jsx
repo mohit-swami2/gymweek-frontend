@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, SkipForward, Save, BarChart3, Pencil, RotateCcw } from 'lucide-react';
@@ -98,6 +99,10 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
   );
 
   if (!session) return null;
+
+  if (session.lastUpdatedVia === 'telegram') {
+    return <Navigate to={`/workout/${session._id}`} replace />;
+  }
 
   if (session.status === 'completed' && comparison) {
     return (

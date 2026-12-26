@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Send, RefreshCw } from 'lucide-react';
+import { tgApi } from './telegramApi.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import './telegram.css';
+
+export function TelegramSettings() {
+  const { authMeta } = useAuth();
+  const [status, setStatus] = useState(null);
+  const [form, setForm] = useState(null);
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [checks, setChecks] = useState([]);
+
+  const load = useCallback(async () => {
+    try {
+      const [s] = await tgApi('/status');
+      setStatus(s);
+      setForm(s.settings);
+      if (s.connected) setLink('');
+    } catch (err) {
+      setStatus((prev) => prev || { error: err.message });
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    tgApi('/checkins').then(setChecks).catch(() => {});
+  }, [load]);
+
+  useEffect(() => {
+    if (!link || status?.connected) return undefined;
+    const id = setInterval(load, 3000);
+    const stop = setTimeout(() => clearInterval(id), 15 * 60 * 1000);
+    return () => { clearInterval(id); clearTimeout(stop); };
+  }, [link, status?.connected, load]);
+
+  const connect = async () => {
+    // Open a blank tab during the click so browsers don't block the popup.
+    const tab = window.open('about:blank', '_blank');
+    setBusy(true);
+    try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const [data] = await tgApi('/link', { method: 'POST', body: { timezone } });
+      setLink(data.url);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = data.url;
+      }
+    } catch (err) {
+      tab?.close();
+      toast.error(err.message);
+    } finally { setBusy(false); }
+  };
+
+  const run = async (fn, message) => {
+    setBusy(true);
+    try {
+      await fn();
+      if (message) toast.success(message);
+    } catch (err) { toast.error(err.message); }
+    finally { setBusy(false); }
+  };
+
+  const save = () => run(async () => {
+    const [s] = await tgApi('/settings', { method: 'PATCH', body: form });
+    setStatus(s);
+    setForm(s.settings);
+  }, 'Telegram settings saved');
+
+  const disconnect = () => {
+    if (!window.confirm('Disconnect Telegram from GymWeek? Your saved workouts will remain.')) return;
+    run(async () => {
+      await tgApi('/connection', { method: 'DELETE' });
+      await load();
+    }, 'Telegram disconnected');
+  };
+
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
+
+  return (
+    <section className="card tg-settings">
+      <div className="tg-settings__head">
+        <div className="tg-settings__icon"><Send size={20} /></div>
+        <div>
+          <h2>Telegram Coach</h2>
+          <p>Get your daily workout and log it directly in Telegram.</p>
+        </div>
+        {status?.connected && <span className="tg-connected">Connected</span>}
+      </div>
+
+      {!status && <p className="tg-muted">Loading Telegram settings…</p>}
+      {status?.error && <p className="tg-error">{status.error} <button type="button" className="tg-secondary" onClick={load}><RefreshCw size={14} /> Retry</button></p>}
+
+      {status && !status.error && !status.configured && (
+        <p className="tg-muted">Telegram notifications are not configured on this server yet.</p>
+      )}
+
+      {status?.configured && !status.connected && (
+        <>
+          <ol className="tg-steps">
+            <li>Click Connect Telegram.</li>
+            <li>Tap Start in Telegram, then confirm your account.</li>
+            <li>Receive your daily plan and log workouts from the chat.</li>
+          </ol>
+          <button type="button" className="tg-primary" onClick={connect} disabled={busy || authMeta?.isImpersonating}>
+            <Send size={16} /> Connect Telegram
+          </button>
+          {authMeta?.isImpersonating && <p className="tg-muted">The user must connect Telegram from their own account.</p>}
+          {link && <p className="tg-muted">Waiting for confirmation… <a href={link} target="_blank" rel="noreferrer">Open Telegram again</a>. This link expires in 15 minutes.</p>}
+        </>
+      )}
+
+      {status?.connected && form && (
+        <div className="tg-stack">
+          <p className="tg-muted">
+            Connected as <strong>{status.username ? `@${status.username}` : status.firstName || 'Telegram user'}</strong>
+            {status.botUsername ? <> · Bot: <a href={`https://t.me/${status.botUsername}`} target="_blank" rel="noreferrer">@{status.botUsername}</a></> : null}
+          </p>
+          {status.blocked && <p className="tg-error">The bot can't message you. Unblock it in Telegram and send /start.</p>}
+          <label className="tg-check"><input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} /> Enable Telegram notifications</label>
+          <div className="tg-grid">
+            <label>Daily plan time
+              <input type="time" value={form.reminderTime} onChange={(e) => set('reminderTime', e.target.value)} />
+            </label>
+            <label>Evening reminder time
+              <input type="time" value={form.followUpTime} onChange={(e) => set('followUpTime', e.target.value)} />
+            </label>
+          </div>
+          <label className="tg-label">Timezone
+            <select value={form.timezone} onChange={(e) => set('timezone', e.target.value)}>
+              {[...new Set([form.timezone, 'UTC', ...zones])].map((z) => <option key={z} value={z}>{z}</option>)}
+            </select>
+          </label>
+          <label className="tg-check"><input type="checkbox" checked={form.followUpEnabled} onChange={(e) => set('followUpEnabled', e.target.checked)} /> Remind me if my workout is unfinished</label>
+          <label className="tg-check"><input type="checkbox" checked={form.weeklyEnabled} onChange={(e) => set('weeklyEnabled', e.target.checked)} /> Send weekly report on Sunday at 20:30</label>
+          <label className="tg-check"><input type="checkbox" checked={form.restDaysEnabled} onChange={(e) => set('restDaysEnabled', e.target.checked)} /> Send messages on rest days</label>
+          <div className="tg-row">
+            <button type="button" className="tg-primary" disabled={busy} onClick={save}>Save Telegram settings</button>
+            <button type="button" className="tg-secondary" disabled={busy} onClick={() => run(() => tgApi('/send-today', { method: 'POST', body: {} }), 'Today’s plan sent to Telegram')}>Send today’s plan now</button>
+            <button type="button" className="tg-secondary" disabled={busy} onClick={disconnect}>Disconnect</button>
+          </div>
+        </div>
+      )}
+
+      {checks.length > 0 && (
+        <details className="tg-details">
+          <summary>Recent daily check-ins</summary>
+          <ul className="tg-plan">
+            {checks.map((c) => (
+              <li key={c._id}>
+                <strong>{new Date(c.checkInDate).toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' })}</strong>
+                <span>🔥 {c.streakDay}{c.note ? ` · ${c.note}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}

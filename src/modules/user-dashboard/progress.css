@@ -105,9 +105,9 @@
   transition: background 0.2s, color 0.2s;
 }
 
-.progress-range-tabs button--active {
+.progress-range-tabs button.button--active {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--primary-foreground, #080808);
 }
 
 .progress-charts {

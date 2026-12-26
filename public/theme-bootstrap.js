@@ -49,7 +49,7 @@
   root.style.setProperty('--card', c.surface);
   root.style.setProperty('--font-family', "'" + (theme.fontStyle || 'Barlow') + "', sans-serif");
   root.style.setProperty('--color-text', '#f0f0f0');
-  root.style.setProperty('--color-text-muted', '#6b6b6b');
+  root.style.setProperty('--color-text-muted', '#a3a3a3');
   root.style.setProperty('--foreground', '#f0f0f0');
   root.dataset.panel = panel;
   root.dataset.theme = theme.themeMode || 'dark';

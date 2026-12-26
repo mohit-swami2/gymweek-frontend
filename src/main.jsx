@@ -7,6 +7,7 @@ import { AuthProvider } from './modules/auth/AuthContext.jsx';
 import { AdminAuthProvider } from './modules/auth/AdminAuthContext.jsx';
 import { Toaster } from './common/components/Toaster.jsx';
 import './index.css';
+import './responsive.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

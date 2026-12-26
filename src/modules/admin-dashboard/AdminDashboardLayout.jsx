@@ -1,6 +1,6 @@
-import { Routes, Route, NavLink, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Users, MessageSquare, Palette, FileText, Star, Mail, Shield, ScrollText, LogOut, ChevronDown, Dumbbell, Quote } from 'lucide-react';
-import { useState } from 'react';
+import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
+import { LayoutDashboard, Users, MessageSquare, Palette, FileText, Star, Mail, Shield, ScrollText, LogOut, ChevronDown, Dumbbell, Quote, Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useAdminAuth } from '../auth/AdminAuthContext.jsx';
 import { AdminOverview } from './AdminOverview.jsx';
 import { UsersManagement } from './UsersManagement.jsx';
@@ -25,6 +25,16 @@ const cmsItems = [
 export function AdminDashboardLayout() {
   const { admin, logout } = useAdminAuth();
   const [cmsOpen, setCmsOpen] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const navStyle = ({ isActive }) => ({
     display: 'flex', alignItems: 'center', gap: '10px',
@@ -36,7 +46,15 @@ export function AdminDashboardLayout() {
 
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
+      <header className="admin-mobile-header">
+        <div className="gymweek-logo">GYM<span>WEEK</span> <small>Admin</small></div>
+        <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="admin-navigation" aria-label={menuOpen ? 'Close admin menu' : 'Open admin menu'}>
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </header>
+      {menuOpen && <button type="button" className="admin-mobile-backdrop" aria-label="Close admin menu" onClick={() => setMenuOpen(false)} />}
+      <aside id="admin-navigation" className={`admin-sidebar${menuOpen ? ' admin-sidebar--open' : ''}`}
+        onClick={(e) => { if (e.target.closest('a')) setMenuOpen(false); }}>
         <div style={{ padding: '8px 12px', marginBottom: '24px' }}>
           <div className="gymweek-logo">GYM<span>WEEK</span></div>
           <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>Super Admin Panel</div>

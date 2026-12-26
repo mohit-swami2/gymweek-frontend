@@ -590,3 +590,18 @@
   width: 100%;
   margin-bottom: 16px;
 }
+.comparison-panel__set-detail {
+  padding: 0 0 8px;
+  font-size: 12px;
+  opacity: .72;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tg-report {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 12px 0;
+  font-size: 13px;
+  opacity: .8;
+}

@@ -15,6 +15,7 @@ import { AdminResetPasswordPage } from './modules/auth/AdminResetPasswordPage.js
 import { UserDashboardLayout } from './modules/user-dashboard/UserDashboardLayout.jsx';
 import { AdminDashboardLayout } from './modules/admin-dashboard/AdminDashboardLayout.jsx';
 import { AdminShellSkeleton } from './modules/admin-dashboard/AdminSkeleton.jsx';
+import { TelegramMiniApp, WebsiteDetailedWorkout } from './modules/telegram/TelegramPages.jsx';
 
 function UserRoute({ children }) {
   const { user, loading } = useAuth();
@@ -60,6 +61,8 @@ export default function App() {
         <Route path="/history" element={<UserRoute><UserDashboardLayout initialView="history" /></UserRoute>} />
         <Route path="/progress" element={<UserRoute><UserDashboardLayout initialView="progress" /></UserRoute>} />
         <Route path="/profile" element={<UserRoute><UserDashboardLayout initialView="profile" /></UserRoute>} />
+        <Route path="/telegram" element={<TelegramMiniApp />} />
+        <Route path="/workout/:id" element={<UserRoute><WebsiteDetailedWorkout /></UserRoute>} />
         <Route path="/admin/*" element={<AdminRoute><AdminDashboardLayout /></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

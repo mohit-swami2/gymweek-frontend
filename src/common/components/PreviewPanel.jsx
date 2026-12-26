@@ -6,7 +6,7 @@ export function PreviewPanel({ title = 'Live Preview', children, panel = 'websit
     '--color-surface': themeColors.surface,
     '--color-accent': themeColors.accent,
     '--color-text': themeColors.background === '#f8fafc' || themeColors.background === '#f1f5f9' ? '#0f172a' : '#f0f0f0',
-    '--color-text-muted': themeColors.background === '#f8fafc' || themeColors.background === '#f1f5f9' ? '#64748b' : '#6b6b6b',
+    '--color-text-muted': themeColors.background === '#f8fafc' || themeColors.background === '#f1f5f9' ? '#64748b' : '#a3a3a3',
     '--color-border': 'rgba(255,255,255,0.08)',
     '--primary': themeColors.primary,
     '--background': themeColors.background,

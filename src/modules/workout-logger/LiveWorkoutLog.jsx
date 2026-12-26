@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Dumbbell, Play, CheckCircle2, History } from 'lucide-react';
 import { WorkoutLogSkeleton } from './WorkoutLogSkeleton.jsx';
@@ -306,6 +306,10 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
         </motion.div>
       </div>
     );
+  }
+
+  if (session.lastUpdatedVia === 'telegram') {
+    return <Navigate to={`/workout/${session._id}`} replace />;
   }
 
   if (session.status === 'completed') {

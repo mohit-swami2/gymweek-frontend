@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar.jsx';
 import { DashboardView } from './DashboardView.jsx';
@@ -19,6 +19,10 @@ export function UserDashboardLayout({ initialView = 'dashboard' }) {
   const { authMeta, exitImpersonation } = useAuth();
   const pathView = Object.entries(VIEW_ROUTES).find(([, path]) => location.pathname.startsWith(path))?.[0];
   const [view, setView] = useState(pathView || initialView);
+
+  useEffect(() => {
+    setView(pathView || initialView);
+  }, [location.pathname, pathView, initialView]);
 
   const handleNavigate = (v) => { setView(v); navigate(VIEW_ROUTES[v]); };
 

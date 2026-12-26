@@ -4,6 +4,7 @@ import { Dumbbell, Trophy, Flame } from 'lucide-react';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { ProfileSkeleton } from './ProfileSkeleton.jsx';
+import { TelegramSettings } from '../telegram/TelegramSettings.jsx';
 import './profile.css';
 
 const GOALS = [
@@ -119,6 +120,7 @@ export function ProfileView() {
           {saving ? 'Saving...' : 'Save Profile'}
         </button>
       </div>
+      <TelegramSettings />
     </div>
   );
 }

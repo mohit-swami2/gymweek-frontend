@@ -15,7 +15,7 @@
   --primary-foreground: #080808;
   --secondary: #1a1a1a;
   --muted: #1a1a1a;
-  --muted-foreground: #6b6b6b;
+  --muted-foreground: #a3a3a3;
   --accent: #ff4d00;
   --border: rgba(255, 255, 255, 0.08);
   --sidebar: #0d0d0d;
@@ -65,7 +65,7 @@ html[data-panel="user"] {
   --color-surface: #111111;
   --color-accent: #ff4d00;
   --color-text: #f0f0f0;
-  --color-text-muted: #6b6b6b;
+  --color-text-muted: #a3a3a3;
   --foreground: #f0f0f0;
   --font-family: 'Barlow', sans-serif;
 }

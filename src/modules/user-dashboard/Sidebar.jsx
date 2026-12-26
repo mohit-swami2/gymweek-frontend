@@ -78,6 +78,23 @@ export function Sidebar({ activeView, onNavigate }) {
           <LogOut size={16} /> Logout
         </button>
       </div>
+      <button type="button" className="user-sidebar__mobile-logout" onClick={logout} aria-label="Logout">
+        <LogOut size={19} />
+      </button>
+      <nav className="user-mobile-nav" aria-label="Mobile navigation">
+        {[...navItems, { id: 'profile', label: 'Profile', icon: User }].map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={activeView === id ? 'active' : ''}
+            aria-current={activeView === id ? 'page' : undefined}
+            onClick={() => onNavigate(id)}
+          >
+            <Icon size={20} strokeWidth={activeView === id ? 2.5 : 2} />
+            <span>{{ dashboard: 'Home', planner: 'Plan', log: 'Log', history: 'History', progress: 'Progress', profile: 'Profile' }[id] || label}</span>
+          </button>
+        ))}
+      </nav>
     </aside>
   );
 }

@@ -10,11 +10,11 @@
   --gw-violet: #9b8ec4;
   --gw-violet-dim: rgba(155, 142, 196, 0.15);
   --gw-text: #e8eaed;
-  --gw-text-muted: rgba(232, 234, 237, 0.55);
-  --gw-text-faint: rgba(232, 234, 237, 0.35);
+  --gw-text-muted: rgba(232, 234, 237, 0.74);
+  --gw-text-faint: rgba(232, 234, 237, 0.62);
   --gw-border: rgba(255, 255, 255, 0.07);
   --gw-glass: rgba(255, 255, 255, 0.035);
-  --gw-nav-bg: rgba(10, 12, 18, 0.72);
+  --gw-nav-bg: rgba(10, 12, 18, 0.92);
   --gw-radius: 16px;
   --gw-font-display: 'Space Grotesk', system-ui, sans-serif;
   --gw-font-script: 'Caveat', cursive;

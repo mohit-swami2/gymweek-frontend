@@ -176,8 +176,8 @@ export function SessionHistoryView() {
         transition={{ delay: 0.15 }}
       >
         <Filter size={14} aria-hidden />
-        <DatePickerField value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From date" />
-        <DatePickerField value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To date" />
+        <DatePickerField label="From" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From date" />
+        <DatePickerField label="To" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To date" />
         <select value={filters.dayOfWeek} onChange={(e) => setFilters({ ...filters, dayOfWeek: e.target.value })} aria-label="Day filter">
           <option value="">All days</option>
           {Object.entries(DAY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -271,6 +271,9 @@ export function SessionHistoryView() {
                 )}
               </div>
               <div className="session-history__detail-footer">
+                <button type="button" className="btn-secondary" onClick={() => navigate(`/workout/${selected._id}`)}>
+                  Edit details
+                </button>
                 <button type="button" className="btn-secondary" onClick={() => handleDuplicate(selected._id)}>
                   <Copy size={14} /> Duplicate workout
                 </button>
@@ -292,9 +295,12 @@ export function SessionHistoryView() {
         scrollBody
         footer={selected && (
           <>
-            <button type="button" className="btn-secondary" onClick={() => handleDuplicate(selected._id)}>
-              <Copy size={14} /> Duplicate
-            </button>
+                <button type="button" className="btn-secondary" onClick={() => navigate(`/workout/${selected._id}`)}>
+                  Edit details
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => handleDuplicate(selected._id)}>
+                  <Copy size={14} /> Duplicate
+                </button>
             <button type="button" className="btn-secondary" onClick={() => handleExportReport(selected._id)}>
               <Download size={14} /> PDF Report
             </button>

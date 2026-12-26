@@ -403,7 +403,7 @@ export function ExercisesManagement() {
               ))}
             </select>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+            <div className="responsive-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
               <div>
                 <label style={labelStyle}>Equipment</label>
                 <select value={form.equipmentType} onChange={(e) => setForm({ ...form, equipmentType: e.target.value })}>

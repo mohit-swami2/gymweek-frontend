@@ -211,7 +211,7 @@ export function DashboardView() {
 
       <div className="dashboard-page__header">
         <div>
-          <div style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 900, fontSize: '2.2rem', letterSpacing: '0.02em', lineHeight: 1 }}>
+          <div className="dashboard-greeting" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 900, fontSize: '2.2rem', letterSpacing: '0.02em', lineHeight: 1 }}>
             {greeting()}, {user?.name?.split(' ')[0]?.toUpperCase()}
           </div>
           <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
@@ -415,7 +415,7 @@ export function DashboardView() {
       </div>
 
       {todayPlan && !todayPlan.isRestDay && todayPlan.plannedExercises?.length > 0 && (
-        <div className="card">
+        <div className="card dashboard-today-plan">
           <div style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 900, fontSize: '1.4rem', marginBottom: '16px' }}>
             {todayPlan.focus || 'TODAY\'S WORKOUT'}
           </div>

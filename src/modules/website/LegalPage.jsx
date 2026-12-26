@@ -10,6 +10,20 @@ import { GlassCard } from './GlassCard.jsx';
 import { MagneticButton } from './MagneticButton.jsx';
 import './landing.css';
 
+function withoutDuplicateTitle(content, title) {
+  if (typeof content !== 'string') return content;
+  const normalize = (text) => text
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&/g, 'and')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return content.replace(/^\s*<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>\s*/i, (match, level, heading) => (
+    normalize(heading) === normalize(title) ? '' : match
+  ));
+}
+
 export function LegalPage({ type }) {
   const [doc, setDoc] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -69,7 +83,7 @@ export function LegalPage({ type }) {
                 </header>
                 <div
                   className="gw-legal-content__body"
-                  dangerouslySetInnerHTML={{ __html: doc.content }}
+                  dangerouslySetInnerHTML={{ __html: withoutDuplicateTitle(doc.content, doc.title || pageTitle) }}
                 />
               </article>
             </GlassCard>

@@ -64,6 +64,15 @@ export function WorkoutLog() {
     setWeekModalOpen(true);
   };
 
+  const detailedId = mode === 'bulk' && bulkSession?.lastUpdatedVia === 'telegram'
+    ? bulkSession._id
+    : mode === 'live' && location.state?.session?.lastUpdatedVia === 'telegram'
+      ? location.state.session._id : null;
+
+  useEffect(() => {
+    if (detailedId) navigate(`/workout/${detailedId}`, { replace: true });
+  }, [detailedId, navigate]);
+
   const handleWeekConfirm = async ({ plan, dayOfWeek, sessionDate }) => {
     setSelectedPlan(plan);
     setWeekModalOpen(false);

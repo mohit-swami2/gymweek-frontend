@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { Dumbbell, ChevronRight } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Dumbbell, ChevronRight, Menu, X } from 'lucide-react';
 import { MagneticButton } from './MagneticButton.jsx';
 import { navLinkTo } from './navUtils.js';
 
@@ -14,6 +15,16 @@ const DEFAULT_LINKS = [
 export function Navbar({ section }) {
   const content = section?.content || {};
   const links = content.links?.length ? content.links : DEFAULT_LINKS;
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => { setOpen(false); }, [location.key]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   return (
     <motion.nav
@@ -45,8 +56,20 @@ export function Navbar({ section }) {
               {content.ctaLabel || 'Get Started'}
               <ChevronRight size={16} strokeWidth={2.5} />
             </MagneticButton>
+            <button type="button" className="gw-nav__toggle" onClick={() => setOpen(!open)}
+              aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="gw-mobile-menu">
+              {open ? <X size={21} /> : <Menu size={21} />}
+            </button>
           </div>
         </div>
+        {open && (
+          <div className="gw-nav__mobile" id="gw-mobile-menu">
+            {links.map((l) => (
+              <Link key={l.label} to={navLinkTo(l.href)} onClick={() => setOpen(false)}>{l.label}</Link>
+            ))}
+            <Link to="/auth/login" onClick={() => setOpen(false)}>{content.loginLabel || 'Login'}</Link>
+          </div>
+        )}
       </div>
     </motion.nav>
   );

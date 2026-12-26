@@ -139,7 +139,7 @@ export function ThemeSettings() {
         <ExportSheetThemes />
       ) : (
         <>
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
+          <div className="responsive-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
             {PANELS.map((p) => (
               <button
                 key={p}
@@ -159,7 +159,7 @@ export function ThemeSettings() {
             ))}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+          <div className="responsive-split" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
             <div className="card theme-presets">
               <h3 className="theme-presets__title">Choose a preset</h3>
               <p className="theme-presets__subtitle">{presets.length} curated themes for the {panel} panel</p>

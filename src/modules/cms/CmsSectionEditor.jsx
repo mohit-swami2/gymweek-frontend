@@ -23,7 +23,7 @@ function LinkListEditor({ value = [], onChange }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {value.map((link, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8 }}>
+        <div key={i} className="responsive-editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8 }}>
           <input placeholder="Label" value={link.label || ''} onChange={(e) => update(i, 'label', e.target.value)} />
           <input placeholder="href (#features or /terms)" value={link.href || ''} onChange={(e) => update(i, 'href', e.target.value)} />
           <button type="button" className="btn-danger" onClick={() => remove(i)}>×</button>
@@ -44,7 +44,7 @@ function StatListEditor({ value = [], onChange }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {value.map((stat, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8 }}>
+        <div key={i} className="responsive-editor-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8 }}>
           <input placeholder="Label" value={stat.label || ''} onChange={(e) => update(i, 'label', e.target.value)} />
           <input placeholder="Value (e.g. 50K+)" value={stat.value || ''} onChange={(e) => update(i, 'value', e.target.value)} />
           <button type="button" className="btn-danger" onClick={() => remove(i)}>×</button>

@@ -58,7 +58,7 @@ export function CmsManagement() {
   return (
     <div>
       <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '24px' }}>CMS Pages</h1>
-      <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '24px' }}>
+      <div className="responsive-split" style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '24px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {sections.map((s) => (
             <button

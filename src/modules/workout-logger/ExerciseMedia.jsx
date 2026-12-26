@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api.js';
 
 /** Turn API media paths into browser-loadable URLs (presigned S3 or backend uploads). */
@@ -63,7 +63,7 @@ export function ExerciseMedia({ exercise, alt, variant = 'card', autoPlay = true
   if (!urls.length) {
     return (
       <div className={`workout-log__media workout-log__media--${variant} workout-log__media--empty`}>
-        <ImageOff size={variant === 'hero' || variant === 'picker-full' ? 28 : 18} />
+        <Dumbbell size={variant === 'hero' || variant === 'picker-full' ? 28 : 18} aria-hidden />
       </div>
     );
   }

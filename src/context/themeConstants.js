@@ -99,9 +99,9 @@ export const applyThemeToDocument = (theme, panel) => {
 
   const light = isLightBackground(colors.background);
   root.style.setProperty('--color-text', light ? '#0f172a' : '#f0f0f0');
-  root.style.setProperty('--color-text-muted', light ? '#64748b' : '#6b6b6b');
+  root.style.setProperty('--color-text-muted', light ? '#64748b' : '#a3a3a3');
   root.style.setProperty('--foreground', light ? '#0f172a' : '#f0f0f0');
-  root.style.setProperty('--muted-foreground', light ? '#64748b' : '#6b6b6b');
+  root.style.setProperty('--muted-foreground', light ? '#64748b' : '#a3a3a3');
   root.style.setProperty('--border', light ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)');
 
   root.dataset.panel = panel;
