@@ -7,11 +7,12 @@ import { WorkoutLog } from '../workout-logger/WorkoutLog.jsx';
 import { ProgressView } from './ProgressView.jsx';
 import { SessionHistoryView } from './SessionHistoryView.jsx';
 import { ProfileView } from './ProfileView.jsx';
+import { TrophyCelebrations, TrophyCollectionPage } from '../gamification/index.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import './user-dashboard.css';
 import './view-skeletons.css';
 
-const VIEW_ROUTES = { dashboard: '/dashboard', planner: '/planner', log: '/log', history: '/history', progress: '/progress', profile: '/profile' };
+const VIEW_ROUTES = { trophies: '/dashboard/trophies', dashboard: '/dashboard', planner: '/planner', log: '/log', history: '/history', progress: '/progress', profile: '/profile' };
 
 export function UserDashboardLayout({ initialView = 'dashboard' }) {
   const location = useLocation();
@@ -45,8 +46,10 @@ export function UserDashboardLayout({ initialView = 'dashboard' }) {
           {view === 'history' && <SessionHistoryView />}
           {view === 'progress' && <ProgressView />}
           {view === 'profile' && <ProfileView />}
+          {view === 'trophies' && <TrophyCollectionPage />}
         </main>
       </div>
+      <TrophyCelebrations view={view} onOpenCollection={() => handleNavigate('trophies')} />
     </div>
   );
 }

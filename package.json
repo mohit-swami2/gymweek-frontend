@@ -16,13 +16,14 @@
     "test:cloudflare": "node scripts/verify-cloudflare-build.mjs",
     "test:cloudflare:full": "npm run build && npm run test:cloudflare",
     "deploy:pages": "npm run build && wrangler pages deploy dist --project-name=gymweek-front",
-    "test": "node --test tests/security.test.mjs",
+    "test": "node --test tests/security.test.mjs tests/gamification.test.mjs",
     "deps:check": "npm outdated; npm audit --omit=dev"
   },
   "dependencies": {
     "axios": "^1.7.9",
     "dompurify": "^3.5.2",
     "framer-motion": "^12.40.0",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^0.487.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
