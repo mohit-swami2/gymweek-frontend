@@ -52,3 +52,52 @@ test('protected routes are guarded', () => {
     assert.match(line, /<(UserRoute|AdminRoute)>/, line);
   }
 });
+
+test('same-origin API proxy keeps sessions first-party and strips forged headers', async () => {
+  const { proxyApi } = await import('../functions/_lib/apiProxy.js');
+  const realFetch = globalThis.fetch;
+  let seen;
+  globalThis.fetch = async (url, init) => {
+    seen = { url, ...init };
+    const headers = new Headers({ 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+    headers.append('set-cookie', 'gw_user_session=abc; Path=/api; HttpOnly; Secure; Partitioned; SameSite=None');
+    headers.append('set-cookie', 'gw_admin_session=def; Domain=api.example.com; Path=/api; HttpOnly; Secure; SameSite=None');
+    headers.append('set-cookie', 'other=1');
+    return new Response('{"success":true}', { headers });
+  };
+  try {
+    const env = { VITE_API_URL: 'https://api.example.com/', API_PROXY_SECRET: 's'.repeat(40) };
+    const res = await proxyApi(new Request('https://site.example.com/api/website/auth/login?a=1', {
+      method: 'POST',
+      body: '{"a":1}',
+      headers: {
+        'content-type': 'application/json', 'x-auth-mode': 'cookie', origin: 'https://site.example.com',
+        cookie: 'theme=dark; gw_user_session=old', 'cf-connecting-ip': '203.0.113.9',
+        'x-gw-client-ip': '1.1.1.1', 'x-forwarded-for': '1.1.1.1', authorization: 'Bearer x',
+      },
+    }), env);
+    assert.equal(seen.url, 'https://api.example.com/api/website/auth/login?a=1');
+    assert.equal(new TextDecoder().decode(seen.body), '{"a":1}');
+    assert.equal(seen.headers.get('cookie'), 'gw_user_session=old');
+    assert.equal(seen.headers.get('origin'), 'https://site.example.com');
+    assert.equal(seen.headers.get('x-gw-client-ip'), '203.0.113.9');
+    assert.equal(seen.headers.get('x-gw-proxy-secret'), env.API_PROXY_SECRET);
+    assert.equal(seen.headers.get('x-forwarded-for'), null);
+    assert.equal(seen.headers.get('authorization'), null);
+    assert.equal(res.headers.get('x-gw-api-proxy'), 'https://api.example.com');
+    assert.equal(res.headers.get('access-control-allow-origin'), null);
+    assert.deepEqual(res.headers.getSetCookie(), [
+      'gw_user_session=abc; Path=/api; HttpOnly; Secure; SameSite=Lax',
+      'gw_admin_session=def; Path=/api; HttpOnly; Secure; SameSite=Lax',
+    ]);
+
+    await proxyApi(new Request('https://site.example.com/api/website/bootstrap', {
+      headers: { 'cf-connecting-ip': '203.0.113.9', 'x-gw-proxy-secret': 'forged', 'x-gw-client-ip': '1.1.1.1' },
+    }), {});
+    assert.equal(seen.headers.get('x-gw-proxy-secret'), null);
+    assert.equal(seen.headers.get('x-gw-client-ip'), null);
+    assert.equal((await proxyApi(new Request('https://site.example.com/api/telegram/cron'), env)).status, 404);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

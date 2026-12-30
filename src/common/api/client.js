@@ -59,10 +59,11 @@ export const invalidateCache = (prefix = '') => {
 
 const http = axios.create({ withCredentials: true, timeout: REQUEST_TIMEOUT, validateStatus: () => true });
 
-const send = async ({ method = 'GET', path, data, headers = {}, responseType, credentials = true }) => {
+const BOOTSTRAP_PATH = '/api/website/bootstrap';
+const transport = async (base, { method = 'GET', path, data, headers = {}, responseType, credentials = true }) => {
   const res = await http.request({
     method,
-    url: `${API_BASE_URL}${path}`,
+    url: `${base}${path}`,
     data,
     responseType,
     withCredentials: credentials,
@@ -73,7 +74,40 @@ const send = async ({ method = 'GET', path, data, headers = {}, responseType, cr
       ...headers,
     },
   });
-  return { status: res.status, body: res.data };
+  return { status: res.status, body: res.data, proxy: res.headers?.['x-gw-api-proxy'] };
+};
+
+/*
+ * Prefer the same-origin /api proxy so the session cookie is first-party.
+ * Hosts without that proxy keep calling the API directly.
+ */
+const upstream = API_BASE_URL ? new URL(API_BASE_URL).origin : '';
+const needsRoute = import.meta.env.PROD && Boolean(upstream) && typeof window !== 'undefined' && upstream !== window.location.origin;
+let route = needsRoute ? null : Promise.resolve(API_BASE_URL);
+let probed = null;
+
+const isProxied = ({ status, body, proxy }) => (proxy
+  ? proxy === upstream
+  : status === 200 && body?.success === true && Array.isArray(body.data));
+
+const resolveRoute = () => {
+  route ||= transport('', { path: BOOTSTRAP_PATH }).then((res) => {
+    if (!isProxied(res)) return API_BASE_URL;
+    probed = res;
+    return '';
+  }, (err) => {
+    route = null;
+    throw err;
+  });
+  return route;
+};
+
+const send = async (req) => {
+  const base = await resolveRoute();
+  let res = probed;
+  probed = null;
+  if (!res || req.path !== BOOTSTRAP_PATH) res = await transport(base, req);
+  return { status: res.status, body: res.body };
 };
 
 /* ---------- batching ---------- */
@@ -239,7 +273,7 @@ let bootstrapPromise = null;
 /** One request on app start for themes and both sessions. */
 export const loadBootstrap = () => {
   if (!bootstrapPromise) {
-    bootstrapPromise = apiRequest({ path: '/api/website/bootstrap' }).then(({ status, body }) => {
+    bootstrapPromise = apiRequest({ path: BOOTSTRAP_PATH }).then(({ status, body }) => {
       if (!isOk(status)) throw new Error(body?.message || 'Could not reach the server');
       return body.data?.[0] || {};
     });
