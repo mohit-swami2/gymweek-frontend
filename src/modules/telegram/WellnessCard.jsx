@@ -14,12 +14,32 @@ const HABITS = [
   ['stretch', 'Stretching'],
 ];
 
+const GOALS = [
+  { key: 'workoutsPerWeek', label: 'Workouts per week', min: 1, max: 7, placeholder: 'e.g. 3' },
+  { key: 'waterGoalMl', label: 'Water per day (ml)', min: 500, max: 5000, placeholder: 'e.g. 2000' },
+  { key: 'stepsGoal', label: 'Steps per day', min: 1000, max: 50000, placeholder: 'e.g. 8000' },
+];
+
+const percent = (value, target) => Math.min(100, (value / target) * 100);
+
+function GoalProgress({ label, value, target, detail }) {
+  return (
+    <div className="tg-goal">
+      <div className="tg-goal__head"><strong>{label}</strong><span>{detail}</span></div>
+      <div className="tg-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(value, target)}>
+        <span style={{ width: `${percent(value, target)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export function WellnessCard({ mini = false }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState('');
   const [editingSteps, setEditingSteps] = useState(false);
+  const [goalForm, setGoalForm] = useState(null);
   const busyRef = useRef(false);
   const request = useRef(0);
 
@@ -61,10 +81,12 @@ export function WellnessCard({ mini = false }) {
     setBusy(true);
     ++request.current;
     try {
-      const [updated] = await tgApi('/wellness', { method: 'POST', mini, body: { action, value: action === 'steps' ? String(Number(value)) : value } });
+      const [result] = await tgApi('/wellness', { method: 'POST', mini, body: { action, value: action === 'steps' ? String(Number(value)) : value } });
+      const { goals, ...day } = result || {};
+      const updated = result ? day : null;
       if (action === 'steps') setEditingSteps(false);
       if (updated && data?.days?.some((d) => d.date === updated.date)) {
-        setData((prev) => ({ ...prev, days: prev.days.map((d) => (d.date === updated.date ? { ...d, ...updated } : d)) }));
+        setData((prev) => ({ ...prev, goals: goals || prev.goals, days: prev.days.map((d) => (d.date === updated.date ? { ...d, ...updated } : d)) }));
       } else {
         await load(true);
       }
@@ -76,7 +98,32 @@ export function WellnessCard({ mini = false }) {
     }
   };
 
+  const saveGoals = async (e) => {
+    e.preventDefault();
+    if (busyRef.current) return;
+    if (!checkAll(GOALS.map((g) => validateNumber(goalForm[g.key], g.label, { min: g.min, max: g.max, integer: true })))) return;
+    busyRef.current = true;
+    setBusy(true);
+    ++request.current;
+    try {
+      const body = Object.fromEntries(GOALS.map((g) => [g.key, Number(goalForm[g.key]) || 0]));
+      const [goals] = await tgApi('/goals', { method: 'PUT', mini, body });
+      setData((prev) => ({ ...prev, goals }));
+      setGoalForm(null);
+      toast.success('Goals saved');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
   const today = data?.days?.[0];
+  const goals = data?.goals;
+  const waterTarget = goals?.waterTargetMl || 2000;
+  const hasGoals = Boolean(goals && GOALS.some((g) => goals[g.key]));
+  const editGoals = () => setGoalForm(Object.fromEntries(GOALS.map((g) => [g.key, goals[g.key] ? String(goals[g.key]) : ''])));
   return (
     <section className={`${mini ? 'tg-card' : 'card tg-settings'} tg-wellness`} aria-label="Daily wellness">
       <div className="tg-wellness__head">
@@ -99,15 +146,17 @@ export function WellnessCard({ mini = false }) {
                 <div><span>Water today</span><strong>{today.waterMl.toLocaleString()} <small>ml</small></strong></div>
                 <div className="tg-water-bottle" aria-hidden="true">
                   <div className="tg-water-bottle__body">
-                    <span style={{ height: `${Math.min(100, today.waterMl / 20)}%` }} />
+                    <span style={{ height: `${percent(today.waterMl, waterTarget)}%` }} />
                   </div>
                 </div>
               </div>
               <div>
-                <div className="tg-progress" role="progressbar" aria-label="Water intake" aria-valuemin={0} aria-valuemax={2000} aria-valuenow={Math.min(today.waterMl, 2000)}>
-                  <span style={{ width: `${Math.min(100, today.waterMl / 20)}%` }} />
+                <div className="tg-progress" role="progressbar" aria-label="Water intake" aria-valuemin={0} aria-valuemax={waterTarget} aria-valuenow={Math.min(today.waterMl, waterTarget)}>
+                  <span style={{ width: `${percent(today.waterMl, waterTarget)}%` }} />
                 </div>
-                <p className="tg-muted tg-wellness__hint">Suggested goal: 2,000 ml. Adjust to your thirst and personal needs.</p>
+                <p className="tg-muted tg-wellness__hint">{goals?.waterGoalMl
+                    ? (today.waterMl >= waterTarget ? `Goal reached: ${waterTarget.toLocaleString()} ml.` : `Your goal: ${waterTarget.toLocaleString()} ml. ${(waterTarget - today.waterMl).toLocaleString()} ml to go.`)
+                    : 'Suggested goal: 2,000 ml. Adjust to your thirst and personal needs.'}</p>
               </div>
           <div className="tg-row">
             <button type="button" className="tg-primary" disabled={busy} onClick={() => act('w', 250)}><Droplets size={15} /> +250 ml</button>
@@ -118,7 +167,7 @@ export function WellnessCard({ mini = false }) {
             </div>
             <div className="tg-wellness__side">
               <div className="tg-wellness__stats">
-                <div className="tg-wellness__steps"><strong>{today.steps.toLocaleString()}</strong><span>Steps today</span>
+                <div className="tg-wellness__steps"><strong>{today.steps.toLocaleString()}</strong><span>{goals?.stepsGoal ? `Steps today · goal ${goals.stepsGoal.toLocaleString()}` : 'Steps today'}</span>
             {editingSteps ? (
               <form className="tg-row" onSubmit={(e) => {
                 e.preventDefault();
@@ -166,6 +215,38 @@ export function WellnessCard({ mini = false }) {
               })}
             </div>
           </div>
+
+          {goals && (
+            <div className="tg-goals">
+              <div className="tg-goals__head">
+                <h3>Weekly goals</h3>
+                {!goalForm && <button type="button" className="tg-secondary" disabled={busy} onClick={editGoals}>{hasGoals ? 'Edit goals' : 'Set goals'}</button>}
+              </div>
+              {goalForm ? (
+                <form className="tg-stack" onSubmit={saveGoals} noValidate>
+                  <div className="tg-goals__grid">
+                    {GOALS.map((g) => (
+                      <label key={g.key} className="tg-label">{g.label}
+                        <input type="number" min={g.min} max={g.max} step="1" placeholder={g.placeholder} value={goalForm[g.key]}
+                          onChange={(e) => setGoalForm((f) => ({ ...f, [g.key]: e.target.value }))} />
+                      </label>
+                    ))}
+                  </div>
+                  <p className="tg-muted">Leave a field empty to skip that goal. Goals repeat each week.</p>
+                  <div className="tg-row">
+                    <button type="submit" className="tg-primary" disabled={busy}>Save goals</button>
+                    <button type="button" className="tg-secondary" disabled={busy} onClick={() => setGoalForm(null)}>Cancel</button>
+                  </div>
+                </form>
+              ) : hasGoals ? (
+                <div className="tg-goals__grid">
+                  {goals.workoutsPerWeek > 0 && <GoalProgress label="Workouts" value={goals.workoutsDone} target={goals.workoutsPerWeek} detail={`${goals.workoutsDone} of ${goals.workoutsPerWeek} this week`} />}
+                  {goals.waterGoalMl > 0 && <GoalProgress label="Water" value={goals.waterDaysMet} target={7} detail={`Goal met ${goals.waterDaysMet} of 7 days`} />}
+                  {goals.stepsGoal > 0 && <GoalProgress label="Steps" value={goals.stepsDaysMet} target={7} detail={`Goal met ${goals.stepsDaysMet} of 7 days`} />}
+                </div>
+              ) : <p className="tg-muted">Set a target for workouts, water, or steps. No workout plan needed.</p>}
+            </div>
+          )}
 
           <details className="tg-details">
             <summary>Last 7 days</summary>

@@ -134,7 +134,7 @@ export function TelegramMiniApp() {
             <div className="tg-layout">
             <div className="tg-stack">
             <section className="tg-card">
-              <h2>{day.day?.isRestDay ? 'Rest & recovery' : day.day?.focus || 'Today’s workout'}</h2>
+              <h2>{day.hasPlan === false && !day.session ? 'No plan this week' : day.day?.isRestDay ? 'Rest & recovery' : day.day?.focus || 'Today’s workout'}</h2>
               {day.session ? (
                 <>
                   <p className="tg-muted">
@@ -167,7 +167,7 @@ export function TelegramMiniApp() {
                     </div>
                   )}
                 </>
-              ) : <p className="tg-muted">{day.day?.isRestDay ? 'Take time to recover today.' : 'No workout is planned for this day.'}</p>}
+              ) : <p className="tg-muted">{day.hasPlan === false ? 'Send /plan to the bot to set up your week, or /quick for a short workout.' : day.day?.isRestDay ? 'Take time to recover today.' : 'No workout is planned for this day.'}</p>}
             </section>
 
             {day.date === day.today && <WellnessCard mini />}

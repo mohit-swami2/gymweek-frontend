@@ -1,5 +1,5 @@
 import { safeUrl } from '../../common/utils/sanitize.js';
-import { checkAll, validateTime, validateTimezone, validateBoolean } from '../../common/utils/validation.js';
+import { checkAll, validateTime, validateTimezone, validateBoolean, validateOption } from '../../common/utils/validation.js';
 import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -7,6 +7,16 @@ import { Send, RefreshCw } from 'lucide-react';
 import { tgApi } from './telegramApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import './telegram.css';
+
+const WATER_FREQUENCIES = [['low', '1 a day'], ['normal', '2 a day'], ['high', '4 a day'], ['max', '6 a day']];
+
+function ago(at) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  if (mins < 48 * 60) return `${Math.round(mins / 60)} h ago`;
+  return `${Math.round(mins / 1440)} days ago`;
+}
 
 export function TelegramSettings() {
   const { authMeta } = useAuth();
@@ -73,6 +83,7 @@ export function TelegramSettings() {
       validateTime(form.reminderTime, 'Daily plan time'),
       validateTime(form.followUpTime, 'Evening reminder time'),
       validateTimezone(form.timezone),
+      validateOption(form.waterFrequency, WATER_FREQUENCIES.map(([id]) => id), 'Water reminder frequency', { required: false }),
       Object.entries(form)
         .filter(([key]) => key === 'enabled' || key.endsWith('Enabled'))
         .map(([, value]) => validateBoolean(value, 'Each reminder setting')),
@@ -82,6 +93,15 @@ export function TelegramSettings() {
       setStatus(s);
       setForm(s.settings);
     }, 'Telegram settings saved');
+  };
+
+  const togglePause = () => {
+    const pauseToday = !status.pausedToday;
+    // Only the pause changes, so unsaved edits in the form are kept.
+    run(async () => {
+      const [s] = await tgApi('/settings', { method: 'PATCH', body: { pauseToday } });
+      setStatus(s);
+    }, pauseToday ? 'Reminders paused for today' : 'Reminders resumed');
   };
 
   const disconnect = () => {
@@ -135,7 +155,22 @@ export function TelegramSettings() {
             {status.botUsername ? <> · Bot: <a href={safeUrl(`https://t.me/${encodeURIComponent(status.botUsername)}`)} target="_blank" rel="noreferrer">@{status.botUsername}</a></> : null}
           </p>
           {status.blocked && <p className="tg-error">The bot can't message you. Unblock it in Telegram and send /start.</p>}
+          {status.delivery && (status.delivery.healthy ? (
+            <p className="tg-muted tg-delivery">
+              Reminders last checked {ago(status.delivery.lastRunAt)} · Last reminder sent: {status.delivery.lastDeliveredAt ? ago(status.delivery.lastDeliveredAt) : 'none yet'}
+            </p>
+          ) : (
+            <p className="tg-error" role="status">
+              Scheduled reminders aren’t running right now{status.delivery.lastRunAt ? ` (last checked ${ago(status.delivery.lastRunAt)})` : ''}. The bot still replies to messages.
+            </p>
+          ))}
           <label className="tg-check"><input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} /> Enable Telegram notifications</label>
+          {status.settings?.enabled && (
+            <div className="tg-row">
+              <button type="button" className="tg-secondary" disabled={busy} onClick={togglePause}>{status.pausedToday ? 'Resume reminders now' : 'Pause reminders for today'}</button>
+              {status.pausedToday && <span className="tg-muted">Paused. Reminders start again tomorrow.</span>}
+            </div>
+          )}
           <div className="tg-grid">
             <label>Daily plan time
               <input type="time" required value={form.reminderTime} onChange={(e) => set('reminderTime', e.target.value)} />
@@ -152,6 +187,7 @@ export function TelegramSettings() {
           <label className="tg-check"><input type="checkbox" checked={form.followUpEnabled} onChange={(e) => set('followUpEnabled', e.target.checked)} /> Remind me if my workout is unfinished</label>
           <label className="tg-check"><input type="checkbox" checked={form.weeklyEnabled} onChange={(e) => set('weeklyEnabled', e.target.checked)} /> Send weekly report on Sunday at 20:30</label>
           <label className="tg-check"><input type="checkbox" checked={form.restDaysEnabled} onChange={(e) => set('restDaysEnabled', e.target.checked)} /> Send messages on rest days</label>
+          <label className="tg-check"><input type="checkbox" checked={form.planNudgeEnabled !== false} onChange={(e) => set('planNudgeEnabled', e.target.checked)} /> Remind me to plan my week when I have no plan</label>
           <fieldset className="tg-wellness-options">
             <legend>All-day wellness reminders</legend>
             <label className="tg-check"><input type="checkbox" checked={form.wellnessEnabled !== false} onChange={(e) => set('wellnessEnabled', e.target.checked)} /> Send wellness reminders throughout the day</label>
@@ -169,6 +205,12 @@ export function TelegramSettings() {
                 </label>
               ))}
             </div>
+            <label className="tg-label">Water reminders
+              <select value={form.waterFrequency || 'normal'} disabled={form.wellnessEnabled === false || form.hydrationEnabled === false} onChange={(e) => set('waterFrequency', e.target.value)}>
+                {WATER_FREQUENCIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <p className="tg-muted">Water reminders stop once you reach your daily goal. Set that goal in Daily wellness on your dashboard.</p>
           </fieldset>
           <div className="tg-row">
             <button type="button" className="tg-primary" disabled={busy} onClick={save}>Save Telegram settings</button>
