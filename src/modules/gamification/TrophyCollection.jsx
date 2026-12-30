@@ -9,6 +9,7 @@ import { hasAnimation } from './animationLoader.js';
 import { getDesign } from './trophyDesigns.js';
 import { days, formatDate, rarityLabel } from './effects.js';
 import { TrophySkeleton } from './TrophySkeleton.jsx';
+import { TrophyVideo } from './TrophyVideo.jsx';
 import './gamification.css';
 
 const UnlockPopup = lazy(() => import('./UnlockPopup.jsx'));
@@ -29,13 +30,16 @@ function Card({ a, index, onOpen }) {
       className={`gwt-card ${a.unlocked ? 'is-unlocked' : 'is-locked'}`}
       style={{ ...themeVars(design), '--i': index }}
       onClick={() => onOpen(a)}
-      aria-label={`${a.name}, ${a.threshold} day streak, ${a.unlocked ? `unlocked ${formatDate(a.unlockedAt)}` : `locked, ${a.progress.percent}% complete`}`}
+      aria-label={`${a.name}, ${a.threshold} day streak, ${a.unlocked ? `unlocked ${formatDate(a.unlockedAt)}` : `locked, ${a.progress.percent}% complete`}. Play unlock video`}
     >
       <span className="gwt-card__top">
         <span className="gwt-rarity">{rarityLabel(a.rarity)}</span>
         {!a.unlocked && <Lock size={15} className="gwt-card__lock" />}
       </span>
-      <span className="gwt-card__art"><TrophyArt artwork={design.key} locked={!a.unlocked} /></span>
+      <span className="gwt-card__art">
+        <TrophyArt artwork={design.key} locked={!a.unlocked} />
+        <span className="gwt-card__play" aria-hidden="true"><Play size={13} fill="currentColor" /></span>
+      </span>
       <span className="gwt-card__name">{a.name}</span>
       <span className="gwt-card__meta">{a.threshold} day streak</span>
       {a.unlocked ? (
@@ -56,10 +60,14 @@ function Detail({ a, onClose, onReplay }) {
   return (
     <TrophyDialog labelledBy={titleId} onClose={onClose} closeOnBackdrop className={`gwt-detail ${a.unlocked ? 'is-unlocked' : 'is-locked'}`} style={themeVars(design)} backdrop={<div className="gwt-aura" />}>
       <div className="gwt-detail__body">
-        <div className="gwt-detail__stage">
-          {a.unlocked
-            ? <LottiePlayer name={hasAnimation(a.animation) ? a.animation : design.key} fallback={<TrophyArt artwork={design.key} />} />
-            : <><TrophyArt artwork={design.key} locked /><span className="gwt-detail__lock"><Lock size={22} /></span></>}
+        <div className="gwt-detail__stage gwt-detail__stage--video">
+          <TrophyVideo
+            key={design.key}
+            artwork={design.key}
+            name={a.name}
+            tag={a.unlocked ? null : 'Preview'}
+            fallback={<LottiePlayer name={hasAnimation(a.animation) ? a.animation : design.key} fallback={<TrophyArt artwork={design.key} />} />}
+          />
         </div>
         <div className="gwt-detail__copy">
           <span className="gwt-rarity">{rarityLabel(a.rarity)}</span>
@@ -82,6 +90,7 @@ function Detail({ a, onClose, onReplay }) {
             <div className="gwt-detail__progress">
               <Bar percent={a.progress.percent} label={`Progress towards ${a.name}`} />
               <span>{a.progress.current} of {days(a.progress.target)}</span>
+              <span className="gwt-detail__hint">This is a preview. Keep your streak going to earn it.</span>
             </div>
           )}
         </div>
@@ -200,7 +209,7 @@ export default function TrophyCollection() {
           </p>
         )}
       </div>
-      {selected && <Detail a={selected} onClose={closeDetail} onReplay={startReplay} />}
+      {selected && <Detail key={selected.key} a={selected} onClose={closeDetail} onReplay={startReplay} />}
       {replay && <Suspense fallback={null}><UnlockPopup achievement={replay} onClose={endReplay} /></Suspense>}
     </div>
   );

@@ -12,6 +12,7 @@ import { Contact } from './Contact.jsx';
 import { Footer } from './Footer.jsx';
 import { RevealSection } from './RevealSection.jsx';
 import { scrollToSection } from './navUtils.js';
+import { TrophyShowcaseSection } from '../gamification/showcaseEntry.jsx';
 
 export function LandingPage() {
   const [cms, setCms] = useState({ sections: [], testimonials: [] });
@@ -70,6 +71,7 @@ export function LandingPage() {
               <span className="uw-desktop-only">Build your streak</span>
             </div>
             <RevealSection><Features section={getSection('features')} /></RevealSection>
+            <RevealSection><TrophyShowcaseSection /></RevealSection>
             <RevealSection><TelegramCoach /></RevealSection>
             <RevealSection>
               <Testimonials

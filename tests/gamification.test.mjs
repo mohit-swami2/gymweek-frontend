@@ -5,6 +5,7 @@ import path from 'node:path';
 import { HINT_TTL_MS, clearPendingHint, expandCollection, isSafeMoment, readHint, shouldCheck, writeHint } from '../src/modules/gamification/celebrationGate.js';
 import { DESIGN_KEYS, getDesign, parsePath, resolveDesignKey } from '../src/modules/gamification/trophyDesigns.js';
 import { getEffects } from '../src/modules/gamification/effects.js';
+import { TROPHY_CATALOG } from '../src/modules/gamification/trophyCatalog.js';
 
 const root = path.resolve(decodeURIComponent(new URL('..', import.meta.url).pathname));
 const mod = path.join(root, 'src/modules/gamification');
@@ -111,4 +112,17 @@ test('the module and its animations are lazy loaded', () => {
   assert.match(read('gamification.css'), /prefers-reduced-motion/);
   const layout = fs.readFileSync(path.join(root, 'src/modules/user-dashboard/UserDashboardLayout.jsx'), 'utf8');
   assert.ok(layout.indexOf("'/dashboard/trophies'") < layout.indexOf("'/dashboard'"), 'trophies route is matched first');
+});
+
+test('every trophy has a short unlock video and a showcase entry', () => {
+  assert.deepEqual(TROPHY_CATALOG.map((t) => t.key), DESIGN_KEYS);
+  for (const t of TROPHY_CATALOG) {
+    assert.equal(t.rarity, getDesign(t.key).rarity);
+    const video = fs.readFileSync(path.join(mod, 'videos', `${t.key}.mp4`));
+    assert.equal(video.toString('latin1', 4, 8), 'ftyp');
+    assert.ok(video.length < 1.5 * 1024 * 1024, `${t.key} video is too large`);
+  }
+  const entry = read('showcaseEntry.jsx');
+  assert.doesNotMatch(entry, /^import .*(TrophyShowcase|trophyDesigns|TrophyVideo)/m);
+  assert.match(entry, /lazy\(/);
 });
