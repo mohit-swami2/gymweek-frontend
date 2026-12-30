@@ -2,6 +2,7 @@ import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { LayoutDashboard, Users, MessageSquare, Palette, FileText, Star, Mail, Shield, ScrollText, LogOut, ChevronDown, Dumbbell, Quote, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAdminAuth } from '../auth/AdminAuthContext.jsx';
+import { LogoutConfirmModal } from '../../common/components/LogoutConfirmModal.jsx';
 import { AdminOverview } from './AdminOverview.jsx';
 import { UsersManagement } from './UsersManagement.jsx';
 import { ContactsManagement } from './ContactsManagement.jsx';
@@ -53,6 +54,7 @@ export function AdminDashboardLayout() {
   const { admin, logout } = useAdminAuth();
   const [cmsOpen, setCmsOpen] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const location = useLocation();
   const sidebarRef = useRef(null);
   const menuButtonRef = useRef(null);
@@ -144,11 +146,17 @@ export function AdminDashboardLayout() {
 
         <div className="admin-sidebar__bottom">
           {admin?.email && <div className="admin-sidebar__email" title={admin.email}>{admin.email}</div>}
-          <button type="button" className="admin-nav__item admin-sidebar__logout" onClick={logout}>
+          <button type="button" className="admin-nav__item admin-sidebar__logout" onClick={() => { setMenuOpen(false); setConfirmLogout(true); }}>
             <LogOut size={18} /> Logout
           </button>
         </div>
       </aside>
+      <LogoutConfirmModal
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={logout}
+        message="Are you sure you want to log out of the admin panel? You will need to sign in again to continue."
+      />
 
       <main ref={mainRef} className="admin-main">
         <Routes>

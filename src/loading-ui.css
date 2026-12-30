@@ -75,14 +75,45 @@
   z-index: 3;
 }
 
-.user-mobile-nav button[data-gw-loading="preserve"]::after {
-  top: 4px !important;
-  right: 4px !important;
-  width: 11px !important;
-  height: 11px !important;
+/* Navigation items: the spinner takes the icon's place. */
+:is(button, a)[data-gw-loading="icon"] {
+  cursor: progress !important;
+}
+
+:is(button, a)[data-gw-loading="icon"] > :first-child {
+  opacity: 0 !important;
+}
+
+:is(button, a)[data-gw-loading="icon"]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: var(--gw-loader-y) !important;
+  left: var(--gw-loader-x) !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: var(--gw-loader-size, 18px) !important;
+  height: var(--gw-loader-size, 18px) !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  border: 2px solid currentColor !important;
+  border-right-color: transparent !important;
+  border-radius: 50% !important;
   background: transparent !important;
-  transform: none;
-  animation-name: gw-button-spin-small !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: gw-button-spin 0.7s linear infinite !important;
+  pointer-events: none !important;
+  z-index: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a)[data-gw-loading="icon"]::after {
+    animation-duration: 1.4s !important;
+  }
 }
 
 label.exercise-modal__upload[data-gw-relative] { position: relative !important; }
@@ -107,9 +138,6 @@ label.exercise-modal__upload[data-gw-loading]::after {
 @keyframes gw-button-spin-side {
   from { transform: translateY(-50%) rotate(0deg); }
   to { transform: translateY(-50%) rotate(360deg); }
-}
-@keyframes gw-button-spin-small {
-  to { transform: rotate(360deg); }
 }
 a[data-gw-relative] { position: relative !important; }
 a[data-gw-loading="preserve"] { cursor: progress !important; }

@@ -53,8 +53,20 @@ function show(ctx) {
   button.style.setProperty('--gw-loader-color', color);
   if (style.position === 'static') button.setAttribute('data-gw-relative', '');
   const rect = button.getBoundingClientRect();
-  const preserveContent = button.tagName === 'A' || rect.height > 64 || Boolean(button.closest('.user-sidebar, .user-mobile-nav, .admin-sidebar'));
-  button.setAttribute('data-gw-loading', preserveContent ? 'preserve' : 'true');
+  const inNav = Boolean(button.closest('.user-sidebar, .user-mobile-nav, .admin-sidebar'));
+  const icon = inNav ? button.firstElementChild : null;
+  const iconRect = icon?.matches('svg, .user-sidebar__avatar') ? icon.getBoundingClientRect() : null;
+  if (iconRect?.width) {
+    // Swap the navigation icon for the spinner, keeping the label in place.
+    const size = Math.min(Math.max(iconRect.width, 14), 20);
+    button.style.setProperty('--gw-loader-x', `${iconRect.left - rect.left - button.clientLeft + iconRect.width / 2}px`);
+    button.style.setProperty('--gw-loader-y', `${iconRect.top - rect.top - button.clientTop + iconRect.height / 2}px`);
+    button.style.setProperty('--gw-loader-size', `${size}px`);
+    button.setAttribute('data-gw-loading', 'icon');
+  } else {
+    const preserveContent = button.tagName === 'A' || rect.height > 64 || inNav;
+    button.setAttribute('data-gw-loading', preserveContent ? 'preserve' : 'true');
+  }
   button.setAttribute('aria-busy', 'true');
   button.setAttribute('aria-disabled', 'true');
 }
@@ -71,6 +83,7 @@ function finish(ctx) {
   busyButtons.delete(button);
   button.removeAttribute('data-gw-loading');
   button.removeAttribute('data-gw-relative');
+  for (const prop of ['x', 'y', 'size']) button.style.removeProperty(`--gw-loader-${prop}`);
 
   const saved = ctx.saved || {};
   if (saved.busy == null) button.removeAttribute('aria-busy');

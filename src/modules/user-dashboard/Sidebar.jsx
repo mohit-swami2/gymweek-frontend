@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LayoutDashboard, CalendarDays, ClipboardList, TrendingUp, User, LogOut, Flame, Dumbbell, History } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
+import { LogoutConfirmModal } from '../../common/components/LogoutConfirmModal.jsx';
 import { STREAK_EVENT } from './streakEvents.js';
 
 const navItems = [
@@ -12,9 +13,21 @@ const navItems = [
   { id: 'progress', label: 'Progress', icon: TrendingUp },
 ];
 
+// Logging out removes live workout drafts (see purgeLocalData).
+function hasWorkoutDraft() {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith('gymweek_live_draft_'));
+  } catch {
+    return false;
+  }
+}
+
 export function Sidebar({ activeView, onNavigate }) {
   const { user, logout } = useAuth();
   const [streak, setStreak] = useState(user?.currentStreak || 0);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [hasDraft, setHasDraft] = useState(false);
+  const askLogout = () => { setHasDraft(hasWorkoutDraft()); setConfirmLogout(true); };
 
   useEffect(() => {
     let cancelled = false;
@@ -100,14 +113,14 @@ export function Sidebar({ activeView, onNavigate }) {
             <div style={{ fontSize: '0.68rem' }}>View profile</div>
           </div>
         </button>
-        <button type="button" onClick={logout} style={{
+        <button type="button" onClick={askLogout} style={{
           display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', marginTop: '4px',
           background: 'none', border: 'none', color: 'var(--muted-foreground)', fontSize: '0.875rem', cursor: 'pointer', width: '100%',
         }}>
           <LogOut size={16} /> Logout
         </button>
       </div>
-      <button type="button" className="user-sidebar__mobile-logout" onClick={logout} aria-label="Logout">
+      <button type="button" className="user-sidebar__mobile-logout" onClick={askLogout} aria-label="Logout">
         <LogOut size={19} />
       </button>
       <nav className="user-mobile-nav" aria-label="Mobile navigation">
@@ -124,6 +137,14 @@ export function Sidebar({ activeView, onNavigate }) {
           </button>
         ))}
       </nav>
+      <LogoutConfirmModal
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={logout}
+        message={hasDraft
+          ? 'Are you sure you want to log out? Your unsaved workout draft on this device will be cleared.'
+          : undefined}
+      />
     </aside>
   );
 }
