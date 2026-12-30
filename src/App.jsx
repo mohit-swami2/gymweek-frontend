@@ -19,6 +19,7 @@ import { DashboardSkeleton } from './modules/user-dashboard/DashboardSkeleton.js
 import { PlannerSkeleton } from './modules/planner/PlannerSkeleton.jsx';
 import { WorkoutLogSkeleton } from './modules/workout-logger/WorkoutLogSkeleton.jsx';
 import { ProfileSkeleton } from './modules/user-dashboard/ProfileSkeleton.jsx';
+import { TrophySkeleton } from './modules/gamification/index.jsx';
 import { SkeletonShell, SkeletonHero, SkeletonStats, SkeletonRows } from './common/components/Skeleton.jsx';
 import { TelegramMiniApp, WebsiteDetailedWorkout } from './modules/telegram/TelegramPages.jsx';
 
@@ -30,6 +31,7 @@ function UserRoute({ children }) {
     if (pathname.startsWith('/planner')) content = <PlannerSkeleton />;
     else if (pathname.startsWith('/log') || pathname.startsWith('/workout/')) content = <WorkoutLogSkeleton />;
     else if (pathname.startsWith('/profile')) content = <ProfileSkeleton />;
+    else if (pathname.startsWith('/dashboard/trophies')) content = <TrophySkeleton />;
     else if (pathname.startsWith('/history') || pathname.startsWith('/progress')) {
       content = (
         <div className="gw-sk-page">

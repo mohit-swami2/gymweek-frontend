@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, CalendarDays, ClipboardList, TrendingUp, User, LogOut, Flame, Dumbbell, History } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, ClipboardList, TrendingUp, User, LogOut, Flame, Dumbbell, History, Trophy } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { fitnessApi } from '../../common/api/fitnessApi.js';
 import { LogoutConfirmModal } from '../../common/components/LogoutConfirmModal.jsx';
@@ -11,6 +11,7 @@ const navItems = [
   { id: 'log', label: 'Log Workout', icon: ClipboardList },
   { id: 'history', label: 'History', icon: History },
   { id: 'progress', label: 'Progress', icon: TrendingUp },
+  { id: 'trophies', label: 'Trophies', icon: Trophy },
 ];
 
 // Logging out removes live workout drafts (see purgeLocalData).
