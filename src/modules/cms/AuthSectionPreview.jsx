@@ -1,3 +1,4 @@
+import { newPasswordPlaceholder } from '../../common/utils/validation.js';
 import { AuthLayout } from '../auth/AuthLayout.jsx';
 
 const inputStyle = {
@@ -78,7 +79,7 @@ export function AuthSectionPreview({ type, section }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <MockInput placeholder={content.namePlaceholder || 'Full Name'} />
             <MockInput placeholder={content.emailPlaceholder || 'Email'} />
-            <MockInput placeholder={content.passwordPlaceholder || 'Password (min 6 chars)'} />
+            <MockInput placeholder={newPasswordPlaceholder(content.passwordPlaceholder)} />
             <button type="button" style={btnStyle}>{content.submitLabel || 'Create Account'}</button>
           </div>
           <p style={{ marginTop: 16, fontSize: '0.875rem', color: 'var(--color-text-muted)', textAlign: 'center' }}>
@@ -106,7 +107,7 @@ export function AuthSectionPreview({ type, section }) {
       {type === 'reset' && (
         <>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <MockInput placeholder={content.passwordPlaceholder || 'New password'} />
+            <MockInput placeholder={newPasswordPlaceholder(content.passwordPlaceholder)} />
             <MockInput placeholder={content.confirmPlaceholder || 'Confirm password'} />
             <button type="button" style={btnStyle}>{content.submitLabel || 'Update Password'}</button>
           </div>

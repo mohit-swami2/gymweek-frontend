@@ -1,3 +1,4 @@
+import { checkAll, validateNumber, validateOption } from '../../common/utils/validation.js';
 import { SkeletonBlock } from '../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -22,10 +23,10 @@ export function WellnessCard({ mini = false }) {
   const busyRef = useRef(false);
   const request = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (fresh = false) => {
     const id = ++request.current;
     try {
-      const [result] = await tgApi('/wellness', { mini });
+      const [result] = await tgApi('/wellness', { mini, fresh: fresh === true });
       if (id !== request.current) return;
       setData(result);
       setError('');
@@ -51,13 +52,22 @@ export function WellnessCard({ mini = false }) {
 
   const act = async (action, value) => {
     if (busyRef.current) return;
+    if (!checkAll(
+      action === 'steps' ? validateNumber(value, 'Steps', { min: 0, max: 100000, required: true, integer: true }) : '',
+      action === 'e' ? validateOption(value, ['low', 'okay', 'great'], 'Energy') : '',
+      action === 'h' ? validateOption(value, HABITS.map(([id]) => id), 'Habit') : '',
+    )) return;
     busyRef.current = true;
     setBusy(true);
     ++request.current;
     try {
-      await tgApi('/wellness', { method: 'POST', mini, body: { action, value } });
+      const [updated] = await tgApi('/wellness', { method: 'POST', mini, body: { action, value: action === 'steps' ? String(Number(value)) : value } });
       if (action === 'steps') setEditingSteps(false);
-      await load();
+      if (updated && data?.days?.some((d) => d.date === updated.date)) {
+        setData((prev) => ({ ...prev, days: prev.days.map((d) => (d.date === updated.date ? { ...d, ...updated } : d)) }));
+      } else {
+        await load(true);
+      }
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -74,7 +84,7 @@ export function WellnessCard({ mini = false }) {
           <h2>Daily wellness</h2>
           <p className="tg-muted">Water, movement, and healthy habits from Telegram and GymWeek.</p>
         </div>
-        <button type="button" className="tg-secondary" onClick={load} disabled={busy} aria-label="Refresh wellness">
+        <button type="button" className="tg-secondary" onClick={() => load(true)} disabled={busy} aria-label="Refresh wellness">
           <RefreshCw size={15} />
         </button>
       </div>

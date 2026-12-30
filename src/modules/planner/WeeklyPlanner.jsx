@@ -1,3 +1,4 @@
+import { LIMITS, checkAll, validateOption, validatePlanDays, validateTemplateName } from '../../common/utils/validation.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHero } from '../../common/components/PageHero.jsx';
@@ -124,11 +125,11 @@ export function WeeklyPlanner() {
     days: (p.days || []).map((d) => hydrateDayMuscles(d, splitType || p.splitType, getPlannerMuscles(muscleGroups))),
   });
 
-  const openPlanForWeek = async (offset, { createIfMissing = true, editing = true } = {}) => {
+  const openPlanForWeek = async (offset, { createIfMissing = true, editing = true, loaded = null } = {}) => {
     setLoading(true);
     try {
       const weekStart = getWeekStartByOffset(offset).toISOString();
-      const res = await fitnessApi.getPlanForWeek(weekStart, createIfMissing);
+      const res = loaded || await fitnessApi.getPlanForWeek(weekStart, createIfMissing);
       const p = res.data[0];
       if (!p) {
         toast.error('No plan for this week. Create a new one.');
@@ -156,11 +157,11 @@ export function WeeklyPlanner() {
     try {
       await fitnessApi.deletePlan(planId);
       toast.success('Plan deleted');
+      setPlansList((list) => list.filter((p) => p._id !== planId));
       if (plan?._id === planId) {
         setPlan(null);
         setStep('list');
       }
-      loadPlansList();
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -176,13 +177,12 @@ export function WeeklyPlanner() {
     setLoading(true);
     try {
       const weekStart = getWeekStartByOffset(offset).toISOString();
-      const existing = await fitnessApi.getPlanForWeek(weekStart, false);
-      if (existing.data[0]?.splitType) {
+      const res = await fitnessApi.getPlanForWeek(weekStart, true);
+      if (res.data[0]?.splitType) {
         setPreferredSplit(null);
-        await openPlanForWeek(offset, { createIfMissing: true });
+        await openPlanForWeek(offset, { createIfMissing: true, loaded: res });
         return;
       }
-      const res = await fitnessApi.getPlanForWeek(weekStart, true);
       setPlan(res.data[0]);
       setSelectedSplit(null);
       setIsEditingExisting(false);
@@ -239,6 +239,7 @@ export function WeeklyPlanner() {
       toast.error('No exercises in library — contact support or re-seed fitness data.');
       return;
     }
+    if (!checkAll(validateOption(selectedSplit, ACTIVE_SPLIT_OPTIONS.map((o) => o.id), 'Split'), validatePlanDays(days))) return;
 
     setSaving(true);
     try {
@@ -312,6 +313,7 @@ export function WeeklyPlanner() {
     try {
       const res = await fitnessApi.duplicateDay(plan._id, { sourceDayOfWeek, targetDayOfWeek });
       setPlan(res.data[0]);
+      setPlansList((list) => list.map((p) => (p._id === res.data[0]._id ? res.data[0] : p)));
       toast.success('Day duplicated');
       return true;
     } catch (err) {
@@ -321,7 +323,7 @@ export function WeeklyPlanner() {
   };
 
   const handleSaveTemplate = async (name) => {
-    if (!name?.trim()) return false;
+    if (!checkAll(validateTemplateName(name))) return false;
     try {
       await fitnessApi.savePlanTemplate(plan._id, name.trim());
       toast.success('Saved as weekly template');
@@ -366,14 +368,18 @@ export function WeeklyPlanner() {
       toast.error('Please select at least one exercise before saving.');
       return;
     }
+    if (!checkAll(validatePlanDays(plan.days))) return;
     setSaving(true);
     try {
       const payload = isEditingExisting
         ? { days: plan.days }
         : { days: plan.days, splitType: plan.splitType };
       const res = await fitnessApi.updatePlan(plan._id, payload);
-      setPlan(res.data[0]);
-      await loadPlansList();
+      const saved = res.data[0];
+      setPlan(saved);
+      setPlansList((list) => [saved, ...list.filter((p) => p._id !== saved._id)]
+        .filter((p) => p.splitType)
+        .sort((a, b) => new Date(b.weekStart) - new Date(a.weekStart)));
       setSaveQuote({
         text: 'A goal without a plan is just a wish. You just made yours real.',
         author: 'GymWeek',
@@ -391,8 +397,6 @@ export function WeeklyPlanner() {
     setPlan(null);
     setPlanLocked(false);
     setStep('list');
-    loadPlansList();
-    loadLoggedPlanIds();
   };
 
   const getNextUnconfiguredDayIndex = () => {
@@ -570,6 +574,7 @@ export function WeeklyPlanner() {
                                 <PresetValuePicker
                                   presets={WEIGHT_PRESETS}
                                   unit="kg"
+                                  max={LIMITS.weight}
                                   value={set.targetWeight}
                                   disabled={!status.isEditable}
                                   onChange={(v) => updateSet(dayIndex, exIndex, setIndex, 'targetWeight', v)}
@@ -582,6 +587,7 @@ export function WeeklyPlanner() {
                                   value={set.targetReps}
                                   disabled={!status.isEditable}
                                   customPlaceholder="reps"
+                                  max={LIMITS.reps}
                                   onChange={(v) => updateSet(dayIndex, exIndex, setIndex, 'targetReps', v)}
                                 />
                               </div>

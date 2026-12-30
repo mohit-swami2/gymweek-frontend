@@ -1,6 +1,5 @@
-import { adminApi } from './client.js';
+import { adminApi, apiRequest, notifyUnauthorized } from './client.js';
 import { __gwTrackRequest } from '../utils/buttonLoading.js';
-import { API_BASE_URL } from '../../config/api.js';
 
 const crud = (basePath) => ({
   list: (params) => adminApi.get(basePath, { params }),
@@ -39,14 +38,8 @@ const performAdminUpload = async (file, folder = 'admin') => {
   const form = new FormData();
   form.append('file', file);
   form.append('folder', folder);
-  const token = localStorage.getItem('gymweek_admin_token');
-  const base = API_BASE_URL;
-  const res = await fetch(`${base}/api/admin/upload`, {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: form,
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.message || 'Upload failed');
+  const { status, body } = await apiRequest({ method: 'POST', path: '/api/admin/upload', data: form });
+  if (status === 401) notifyUnauthorized('admin');
+  if (status < 200 || status >= 300) throw new Error(body?.message || 'Upload failed');
   return body.data?.[0];
 };

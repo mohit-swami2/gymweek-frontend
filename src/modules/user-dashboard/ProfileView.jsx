@@ -1,3 +1,5 @@
+import { tgApi } from '../telegram/telegramApi.js';
+import { LIMITS, PROFILE_RANGES, checkAll, validateProfile, validateOption } from '../../common/utils/validation.js';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Dumbbell, Trophy, Flame, Check } from 'lucide-react';
@@ -26,6 +28,10 @@ export function ProfileView() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Child sections mount later; request their data now so it shares one call.
+    tgApi('/status').catch(() => {});
+    tgApi('/checkins').catch(() => {});
+    fitnessApi.getStreak().catch(() => {});
     Promise.all([fitnessApi.getProfile(), fitnessApi.getStats()])
       .then(([profRes, statsRes]) => {
         setProfile(profRes.data[0]);
@@ -44,9 +50,13 @@ export function ProfileView() {
   }, []);
 
   const handleSave = async () => {
+    // Stored zeros render as empty fields, so treat them as empty.
+    const payload = { ...form };
+    Object.keys(PROFILE_RANGES).forEach((key) => { if (payload[key] === 0) payload[key] = ''; });
+    if (!checkAll(validateProfile(payload), validateOption(payload.fitnessGoal, GOALS.map((g) => g.id), 'Fitness goal'))) return;
     setSaving(true);
     try {
-      const res = await fitnessApi.updateProfile(form);
+      const res = await fitnessApi.updateProfile(payload);
       setProfile(res.data[0]);
       updateUser(res.data[0]);
       toast.success('Profile updated');
@@ -103,15 +113,15 @@ export function ProfileView() {
 
           <div className="profile-form__grid">
             {[
-              { key: 'name', label: 'Name', type: 'text' },
-              { key: 'displayName', label: 'Display Name', type: 'text' },
-              { key: 'age', label: 'Age', type: 'number' },
-              { key: 'height', label: 'Height (cm)', type: 'number' },
-              { key: 'weight', label: 'Weight (kg)', type: 'number' },
-            ].map(({ key, label, type }) => (
+              { key: 'name', label: 'Name', type: 'text', limits: { required: true, minLength: LIMITS.nameMin, maxLength: LIMITS.nameMax } },
+              { key: 'displayName', label: 'Display Name', type: 'text', limits: { maxLength: LIMITS.displayName } },
+              { key: 'age', label: 'Age', type: 'number', limits: PROFILE_RANGES.age },
+              { key: 'height', label: 'Height (cm)', type: 'number', limits: { ...PROFILE_RANGES.height, step: 'any' } },
+              { key: 'weight', label: 'Weight (kg)', type: 'number', limits: { ...PROFILE_RANGES.weight, step: 'any' } },
+            ].map(({ key, label, type, limits }) => (
               <div key={key} className="profile-form__field">
                 <label htmlFor={`profile-${key}`}>{label}</label>
-                <input id={`profile-${key}`} type={type} value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                <input id={`profile-${key}`} type={type} {...limits} value={form[key] || ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
               </div>
             ))}
           </div>

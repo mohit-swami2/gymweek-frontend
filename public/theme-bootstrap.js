@@ -1,3 +1,11 @@
+// Force HTTPS outside local development.
+(function enforceHttps() {
+  var loc = window.location;
+  if (loc.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.)/.test(loc.hostname) && !/\.local$/.test(loc.hostname)) {
+    loc.replace('https://' + loc.host + loc.pathname + loc.search + loc.hash);
+  }
+})();
+
 /**
  * Runs before React — prevents admin/user theme flash on first paint.
  * Keep in sync with src/context/themeConstants.js defaults.

@@ -19,10 +19,10 @@ export function CmsEmailTemplatesPage() {
         { key: 'status', label: 'Status' },
       ]}
       formFields={[
-        { name: 'key', label: 'Template Key' },
-        { name: 'name', label: 'Display Name' },
-        { name: 'subject', label: 'Email Subject' },
-        { name: 'body', label: 'Email Body (use {{placeholders}})', type: 'richtext', rows: 12 },
+        { name: 'key', label: 'Template Key', required: true, slug: true, maxLength: 120 },
+        { name: 'name', label: 'Display Name', required: true, maxLength: 200 },
+        { name: 'subject', label: 'Email Subject', required: true, maxLength: 200 },
+        { name: 'body', label: 'Email Body (use {{placeholders}})', type: 'richtext', rows: 12, required: true, maxLength: 200000 },
         { name: 'status', label: 'Status', type: 'select', options: ['draft', 'published', 'archived'] },
       ]}
       renderPreview={(form) => <HtmlPreview html={form.body?.replace(/\{\{name\}\}/g, 'Alex').replace(/\{\{resetUrl\}\}/g, '#').replace(/\{\{dashboardUrl\}\}/g, '/dashboard')} />}

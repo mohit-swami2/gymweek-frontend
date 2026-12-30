@@ -1,3 +1,5 @@
+import { useDebouncedValue } from '../../common/utils/useDebouncedValue.js';
+import { LIMITS, checkAll, limitSearch, validateText, validateOption } from '../../common/utils/validation.js';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { RefreshCw, Eye, Trash2, Mail, MessageSquare, Clock, CheckCircle2, Check } from 'lucide-react';
@@ -13,6 +15,9 @@ const STATUS_OPTIONS = [
   { value: 'fulfilled', label: 'Fulfilled' },
 ];
 
+const STATUS_VALUES = STATUS_OPTIONS.map((s) => s.value);
+const NOTES_MAX = 5000;
+
 export function ContactsManagement() {
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState({});
@@ -24,6 +29,7 @@ export function ContactsManagement() {
   const [counts, setCounts] = useState(null);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [query, applyQuery] = useDebouncedValue(search);
   const [saving, setSaving] = useState(false);
   const detailRef = useRef(null);
   const requestRef = useRef(0);
@@ -32,25 +38,13 @@ export function ContactsManagement() {
     const request = ++requestRef.current;
     setLoading(true);
     try {
-      const [res, ...totals] = await Promise.all([
-        adminApi.get('/contacts', {
-          params: { page, limit: 10, search: search || undefined, status: statusFilter || undefined },
-        }),
-        ...[undefined, 'pending', 'in_progress', 'fulfilled'].map((s) =>
-          adminApi.get('/contacts', { params: { page: 1, limit: 1, status: s } }).catch(() => null)
-        ),
-      ]);
+      const res = await adminApi.get('/contacts', {
+        params: { page, limit: 10, search: query || undefined, status: statusFilter || undefined, includeCounts: 'true' },
+      });
       if (request !== requestRef.current) return;
       setItems(res.data || []);
       setMeta(res.meta);
-      if (totals.every(Boolean)) {
-        setCounts({
-          total: totals[0].meta.total,
-          pending: totals[1].meta.total,
-          in_progress: totals[2].meta.total,
-          fulfilled: totals[3].meta.total,
-        });
-      }
+      if (res.meta.counts) setCounts(res.meta.counts);
     } catch (err) {
       if (request === requestRef.current) toast.error(err.message);
     } finally {
@@ -58,7 +52,7 @@ export function ContactsManagement() {
     }
   };
 
-  useEffect(() => { fetchContacts(); }, [page, search, statusFilter]);
+  useEffect(() => { fetchContacts(); }, [page, query, statusFilter]);
 
   useEffect(() => {
     if (selected?._id) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -76,6 +70,7 @@ export function ContactsManagement() {
 
   const handleSave = async () => {
     if (!selected || saving) return;
+    if (!checkAll(validateOption(status, STATUS_VALUES, 'Status'), validateText(notes, 'Admin notes', { max: NOTES_MAX }))) return;
     setSaving(true);
     try {
       await adminApi.patch(`/contacts/${selected._id}`, { status, adminNotes: notes });
@@ -128,13 +123,13 @@ export function ContactsManagement() {
           <div className="users-filters-grid users-filters-grid--contacts">
             <div className="users-filters-grid__search">
               <label htmlFor="contacts-search">Search</label>
-              <input id="contacts-search" placeholder="Name, email, or message..." value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+              <input id="contacts-search" placeholder="Name, email, or message..." value={search} maxLength={LIMITS.search}
+                onChange={(e) => { setSearch(limitSearch(e.target.value)); setPage(1); }} />
             </div>
             <div>
               <label htmlFor="contacts-filter-status">Status</label>
               <select id="contacts-filter-status" value={statusFilter}
-                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                onChange={(e) => { if (!checkAll(validateOption(e.target.value, STATUS_VALUES, 'Filter', { required: false }))) return; setStatusFilter(e.target.value); setPage(1); }}>
                 <option value="">All status</option>
                 {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
@@ -199,7 +194,7 @@ export function ContactsManagement() {
                 </div>
                 <div className="admin-form__field">
                   <label htmlFor="contact-notes">Admin notes</label>
-                  <textarea id="contact-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                  <textarea id="contact-notes" rows={4} maxLength={NOTES_MAX} value={notes} onChange={(e) => setNotes(e.target.value)} />
                 </div>
               </div>
               <div className="admin-form__actions">

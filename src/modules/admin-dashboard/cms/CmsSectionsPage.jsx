@@ -1,3 +1,5 @@
+import { checkAll, validateCmsHtml } from '../../../common/utils/validation.js';
+import { safeUrl } from '../../../common/utils/sanitize.js';
 import { SkeletonRows } from '../../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,7 +11,7 @@ import { Modal } from '../../../common/components/Modal.jsx';
 import { PageHero } from '../../../common/components/PageHero.jsx';
 import { toast } from 'sonner';
 import { sectionsApi, testimonialsApi } from '../../../common/api/cmsApi.js';
-import { CmsSectionEditor } from '../../cms/CmsSectionEditor.jsx';
+import { CmsSectionEditor, validateSection } from '../../cms/CmsSectionEditor.jsx';
 import { SectionPreview } from '../../cms/SectionPreview.jsx';
 import {
   CMS_PAGES,
@@ -126,6 +128,17 @@ export function CmsSectionsPage() {
 
   const handleSave = async () => {
     if (!selectedKey || saving) return;
+    let content = form.content || {};
+    if (typeof form.content === 'string') {
+      if (!checkAll(validateCmsHtml(form.content, 'Content'))) return;
+      try {
+        content = JSON.parse(form.content);
+      } catch {
+        toast.error('Content must be valid JSON');
+        return;
+      }
+    }
+    if (!checkAll(validateSection(selectedKey, { ...sectionFromForm(form), content }))) return;
     setSaving(true);
     try {
       let payload = sectionFromForm(form);
@@ -216,7 +229,7 @@ export function CmsSectionsPage() {
                   <div className="cms-sections-page__sidebar-group">
                     <span>{page.label}</span>
                     {page.path?.startsWith('/') && (
-                      <a href={page.path} target="_blank" rel="noreferrer" className="cms-sections-page__ext" aria-label={`Open ${page.label}`}>
+                      <a href={safeUrl(page.path)} target="_blank" rel="noreferrer" className="cms-sections-page__ext" aria-label={`Open ${page.label}`}>
                         <ExternalLink size={14} />
                       </a>
                     )}

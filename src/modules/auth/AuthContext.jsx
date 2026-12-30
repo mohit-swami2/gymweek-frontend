@@ -1,73 +1,78 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { websiteApi } from '../../common/api/client.js';
+import { toast } from 'sonner';
+import { websiteApi, loadBootstrap, clearApiCache } from '../../common/api/client.js';
+import { useSessionGuard, purgeLocalData, broadcastLogout } from './session.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authMeta, setAuthMeta] = useState({});
+  const [expiresAt, setExpiresAt] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const setSession = (token, userData, meta = {}) => {
-    if (token) localStorage.setItem('gymweek_user_token', token);
+  const setSession = ({ user: userData, expiresAt: expiry, authMeta: meta }) => {
     setUser(userData);
-    setAuthMeta(meta);
+    setAuthMeta(meta || {});
+    setExpiresAt(expiry || null);
   };
 
   const clearSession = () => {
-    localStorage.removeItem('gymweek_user_token');
     setUser(null);
     setAuthMeta({});
+    setExpiresAt(null);
   };
 
-  const loadUser = async () => {
-    if (!localStorage.getItem('gymweek_user_token')) { setLoading(false); return; }
-    try {
-      const res = await websiteApi.get('/auth/me');
-      const payload = res.data[0] || {};
-      setUser(payload.user);
-      setAuthMeta(payload.authMeta || {});
-    } catch {
-      clearSession();
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    loadBootstrap()
+      .then((boot) => { if (boot.user?.user) setSession(boot.user); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
-  useEffect(() => { loadUser(); }, []);
+  useSessionGuard('user', Boolean(user), expiresAt, clearSession);
 
   const login = async (email, password) => {
     const res = await websiteApi.post('/auth/login', { email, password });
-    const { user: u, token } = res.data[0];
-    setSession(token, u);
-    return u;
+    setSession(res.data[0]);
+    return res.data[0].user;
   };
 
   const register = async (name, email, password) => {
     const res = await websiteApi.post('/auth/register', { name, email, password });
-    const { user: u, token } = res.data[0];
-    setSession(token, u);
-    return u;
+    setSession(res.data[0]);
+    return res.data[0].user;
   };
 
-  const logout = () => clearSession();
+  const logout = async () => {
+    try {
+      await websiteApi.post('/auth/logout');
+    } catch (err) {
+      toast.error('Could not sign out. Check your connection and try again.');
+      throw err;
+    }
+    clearApiCache();
+    purgeLocalData({ drafts: true });
+    broadcastLogout('user');
+    clearSession();
+  };
 
   const updateUser = (userData) => {
-    setUser((prev) => ({ ...prev, ...userData }));
+    setUser((prev) => (prev ? { ...prev, ...userData } : prev));
   };
 
-  const exitImpersonation = () => {
-    const adminToken = localStorage.getItem('gymweek_admin_token_backup');
-    if (adminToken) {
-      localStorage.setItem('gymweek_admin_token', adminToken);
-      localStorage.removeItem('gymweek_admin_token_backup');
-    }
-    clearSession();
-    window.location.href = '/admin/users';
+  const exitImpersonation = async () => {
+    try {
+      await logout();
+      window.location.href = '/admin/users';
+    } catch { /* Error already shown. */ }
   };
 
   return (
-    <AuthContext.Provider value={{ user, authMeta, loading, login, register, logout, updateUser, exitImpersonation }}>
+    <AuthContext.Provider value={{
+      user, authMeta, loading, login, register, updateUser, exitImpersonation,
+      logout: () => logout().catch(() => {}),
+    }}>
       {children}
     </AuthContext.Provider>
   );

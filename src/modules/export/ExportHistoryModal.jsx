@@ -1,3 +1,4 @@
+import { checkAll, validateOption, validateDate } from '../../common/utils/validation.js';
 import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Download, X, CalendarRange, CheckSquare, Square } from 'lucide-react';
@@ -65,6 +66,10 @@ export function ExportHistoryModal({ open, onClose }) {
 
   const handleDownload = async () => {
     if (!selected.size) { toast.error('Select at least one week'); return; }
+    if (!checkAll(
+      validateOption(theme, themes.length ? themes.map((t) => t.slug) : ['minimal'], 'Design theme'),
+      [...selected].map((week) => validateDate(week, 'Selected week', { required: true })),
+    )) return;
     setDownloading(true);
     try {
       await fitnessApi.exportReport({

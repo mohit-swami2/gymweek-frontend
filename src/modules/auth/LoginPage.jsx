@@ -1,3 +1,4 @@
+import { checkAll, validateEmail, validateLoginPassword } from '../../common/utils/validation.js';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -16,9 +17,10 @@ export function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!checkAll(validateEmail(email), validateLoginPassword(password))) return;
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       toast.success('Welcome back!');
       navigate('/dashboard');
     } catch (err) {
@@ -32,10 +34,10 @@ export function LoginPage() {
     <AuthLayout kind="login" title={section?.title || 'Sign In'} subtitle={section?.subtitle || 'Access your GymWeek workspace'}>
       <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
         <AuthField label="Email">
-          <input type="email" name="email" autoComplete="email" aria-label={content.emailPlaceholder || 'Email'} placeholder={content.emailPlaceholder || 'you@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" name="email" maxLength={254} autoComplete="email" aria-label={content.emailPlaceholder || 'Email'} placeholder={content.emailPlaceholder || 'you@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} required />
         </AuthField>
         <AuthField label="Password">
-          <PasswordInput name="password" autoComplete="current-password" aria-label={content.passwordPlaceholder || 'Password'} placeholder={content.passwordPlaceholder || 'Enter your password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordInput name="password" autoComplete="current-password" maxLength={128} aria-label={content.passwordPlaceholder || 'Password'} placeholder={content.passwordPlaceholder || 'Enter your password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
         </AuthField>
         <Link className="ua-forgot" to="/auth/forgot-password">{content.forgotLink || 'Forgot password?'}</Link>
         <button type="submit" className="ua-submit" disabled={loading}>

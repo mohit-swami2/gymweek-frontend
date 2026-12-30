@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { sanitizeHtml } from '../utils/sanitize.js';
 import { isLightBackground } from '../../context/themeConstants.js';
 
 export function PreviewPanel({ title = 'Live Preview', children, panel = 'website', themeColors = null, fontStyle = null }) {
@@ -37,11 +39,12 @@ export function PreviewPanel({ title = 'Live Preview', children, panel = 'websit
 }
 
 export function HtmlPreview({ html }) {
+  const clean = useMemo(() => sanitizeHtml(html), [html]);
   return (
     <div
       className="preview-content"
       style={{ padding: '24px', lineHeight: 1.7 }}
-      dangerouslySetInnerHTML={{ __html: html || '<p style="color:var(--color-text-muted)">Nothing to preview yet.</p>' }}
+      dangerouslySetInnerHTML={{ __html: clean || '<p style="color:var(--color-text-muted)">Nothing to preview yet.</p>' }}
     />
   );
 }

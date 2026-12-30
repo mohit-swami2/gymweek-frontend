@@ -1,18 +1,19 @@
+import { LIMITS, checkAll, validateContactForm } from '../../common/utils/validation.js';
 import { useState } from 'react';
 import { Send, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { websiteApi } from '../../common/api/client.js';
 
-function Field({ label, name, type = 'text', value, onChange, multiline, placeholder, required = false, autoComplete }) {
+function Field({ label, name, type = 'text', value, onChange, multiline, placeholder, required = false, autoComplete, minLength, maxLength }) {
   return (
     <label className="uw-field">
       <span>{label}</span>
       {multiline ? (
         <textarea name={name} rows={4} value={value} onChange={(e) => onChange(e.target.value)}
-          maxLength={500} placeholder={placeholder} required={required} />
+          minLength={minLength} maxLength={maxLength} placeholder={placeholder} required={required} />
       ) : (
         <input name={name} type={type} value={value} onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder} required={required} autoComplete={autoComplete} />
+          minLength={minLength} maxLength={maxLength} placeholder={placeholder} required={required} autoComplete={autoComplete} />
       )}
     </label>
   );
@@ -32,9 +33,10 @@ export function Contact({ section }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
+    if (!checkAll(validateContactForm(form))) return;
     setSubmitting(true);
     try {
-      await websiteApi.post('/contacts', form);
+      await websiteApi.post('/contacts', { ...form, name: form.name.trim(), email: form.email.trim() });
       toast.success(content.successToast || "Message sent! We'll get back to you soon.");
       setForm({ name: '', email: '', subject: '', message: '' });
     } catch (err) {
@@ -67,16 +69,16 @@ export function Contact({ section }) {
           )}
           <div className="uw-contact__pair">
             <Field label={fields.name || 'Name'} name="name" placeholder="Your name" autoComplete="name"
-              value={form.name} onChange={update('name')} required />
+              value={form.name} onChange={update('name')} required minLength={2} maxLength={LIMITS.contactNameMax} />
             <Field label={fields.email || 'Email'} name="email" type="email" placeholder="you@example.com"
-              autoComplete="email" value={form.email} onChange={update('email')} required />
+              autoComplete="email" value={form.email} onChange={update('email')} required maxLength={LIMITS.email} />
           </div>
           <Field label={fields.subject || 'Subject'} name="subject" placeholder="How can we help?"
-            value={form.subject} onChange={update('subject')} />
+            value={form.subject} onChange={update('subject')} maxLength={LIMITS.subject} />
           <Field label={fields.message || 'Your Message'} name="message" placeholder="Tell us what’s on your mind…"
-            multiline value={form.message} onChange={update('message')} required />
+            multiline value={form.message} onChange={update('message')} required minLength={LIMITS.messageMin} maxLength={LIMITS.messageMax} />
           <div className="uw-between uw-contact__foot">
-            <small>{form.message.length} / 500</small>
+            <small>{form.message.length} / {LIMITS.messageMax}</small>
             <button type="submit" className="uw-btn uw-btn--primary" disabled={submitting}>
               <Send size={16} />
               {submitting ? 'Sending...' : (content.ctaLabel || 'Send Message')}

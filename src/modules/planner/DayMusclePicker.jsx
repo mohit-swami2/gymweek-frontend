@@ -49,11 +49,11 @@ function SetStepper({ label, value, onChange, disabled, color }) {
     <div className="day-picker__set-stepper" style={{ '--muscle-accent': color }}>
       <span className="day-picker__set-stepper-label">{label}</span>
       <div className="day-picker__set-stepper-controls">
-        <button type="button" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)} aria-label="Decrease sets">
+        <button type="button" disabled={disabled || value <= 1} onClick={() => onChange(Math.max(1, value - 1))} aria-label="Decrease sets">
           <Minus size={14} />
         </button>
         <span>{value}</span>
-        <button type="button" disabled={disabled || value >= 12} onClick={() => onChange(value + 1)} aria-label="Increase sets">
+        <button type="button" disabled={disabled || value >= 12} onClick={() => onChange(Math.min(12, value + 1))} aria-label="Increase sets">
           <Plus size={14} />
         </button>
       </div>

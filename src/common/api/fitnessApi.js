@@ -1,4 +1,9 @@
-import { websiteApi } from './client.js';
+import { websiteApi, primeCache } from './client.js';
+
+const STREAK_PATH = '/api/website/checkins/streak';
+const rememberStreak = (streak) => {
+  if (streak) primeCache(STREAK_PATH, { success: true, data: [streak] });
+};
 import { __gwTrackRequest } from '../utils/buttonLoading.js';
 import { toLocalDateString } from '../utils/dateUtils.js';
 import { compressImage } from '../utils/imageCompression.js';
@@ -14,11 +19,15 @@ const downloadBlob = (blob, filename) => {
 
 export const fitnessApi = {
   // Dashboard
-  getDashboard: (params) => websiteApi.get('/progress/dashboard', { params }),
+  getDashboard: async (params) => {
+    const res = await websiteApi.get('/progress/dashboard', { params });
+    rememberStreak(res.data[0]?.streak?.data?.[0]);
+    return res;
+  },
   getProgressOverview: (params) => websiteApi.get('/progress/overview', { params }),
   getSummary: () => websiteApi.get('/progress/summary'),
   getStats: () => websiteApi.get('/users/stats'),
-  getStreak: () => websiteApi.get('/checkins/streak'),
+  getStreak: (config) => websiteApi.get('/checkins/streak', config),
   getAdherence: (params) => websiteApi.get('/progress/adherence', { params }),
 
   // Plans
@@ -42,7 +51,11 @@ export const fitnessApi = {
   logSession: (id, data) => websiteApi.patch(`/sessions/${id}/log`, data),
   // Always attach the client's local calendar day so streak math stays
   // timezone-resilient regardless of where the API server runs (L2B).
-  finishSession: (id, data = {}) => websiteApi.patch(`/sessions/${id}/finish`, { localDate: toLocalDateString(new Date()), ...data }),
+  finishSession: async (id, data = {}) => {
+    const res = await websiteApi.patch(`/sessions/${id}/finish`, { localDate: toLocalDateString(new Date()), ...data });
+    rememberStreak(res.data[0]?.streak);
+    return res;
+  },
   getSession: (id) => websiteApi.get(`/sessions/${id}`),
   getSessionComparison: (id) => websiteApi.get(`/sessions/${id}/comparison`),
   duplicateSession: (id) => websiteApi.post(`/sessions/${id}/duplicate`),
@@ -53,7 +66,7 @@ export const fitnessApi = {
   getMuscleGroups: () => websiteApi.get('/exercises/muscle-groups'),
   getExercises: (params) => websiteApi.get('/exercises', { params }),
   getAllExercises: async (params = {}) => {
-    const fetchPage = (page) => websiteApi.get('/exercises', { params: { ...params, page, limit: 200 } });
+    const fetchPage = (page) => websiteApi.get('/exercises', { params: { ...params, page, limit: 1000 } });
     const first = await fetchPage(1);
     const all = [...(first.data || [])];
     const totalPages = first.meta?.totalPages || 1;
@@ -87,6 +100,7 @@ export const fitnessApi = {
     const presign = await websiteApi.post('/photos/presigned', {
       fileName: compressed.name,
       mimeType: compressed.type,
+      fileSize: compressed.size,
     });
     const { uploadUrl, s3Key } = presign.data?.[0] || {};
     if (!uploadUrl || !s3Key) throw new Error('Could not prepare photo upload');

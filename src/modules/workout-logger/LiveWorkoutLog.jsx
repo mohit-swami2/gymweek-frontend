@@ -1,3 +1,4 @@
+import { clampExerciseLogs } from '../../common/utils/validation.js';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -49,15 +50,7 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
   }, [location.state?.session]);
 
   useEffect(() => {
-    if (session) {
-      setSessionLoading(false);
-      return undefined;
-    }
-    setSessionLoading(true);
-    fitnessApi.getTodaySession()
-      .then((res) => { if (res.data[0]) setSession(res.data[0]); })
-      .finally(() => setSessionLoading(false));
-    return undefined;
+    if (session) setSessionLoading(false);
   }, [session]);
 
   useEffect(() => {
@@ -66,13 +59,24 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
     setDayFocus(day?.focus || '');
   }, [session?.dayOfWeek, plan]);
 
+  // One request covers both today's session and its summary.
   useEffect(() => {
-    setSummaryLoading(true);
+    let cancelled = false;
     fitnessApi.getTodaySessionSummary()
-      .then((res) => { setSessionSummary(res.data[0]); })
+      .then((res) => {
+        if (cancelled) return;
+        const summary = res.data[0];
+        setSessionSummary(summary);
+        if (summary?.activeSession) setSession((cur) => cur || summary.activeSession);
+      })
       .catch(() => {})
-      .finally(() => setSummaryLoading(false));
-  }, [session?.status, session?.sessionNumber]);
+      .finally(() => {
+        if (cancelled) return;
+        setSummaryLoading(false);
+        setSessionLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (session?.status === 'inProgress') {
@@ -112,7 +116,7 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
   const syncExerciseLogs = async (exerciseLogs, { exIndex, setIndex, previousSet } = {}) => {
     saveLiveDraft(session._id, { exerciseLogs, pendingSync: true });
     try {
-      const res = await fitnessApi.logSession(session._id, { exerciseLogs });
+      const res = await fitnessApi.logSession(session._id, { exerciseLogs: clampExerciseLogs(exerciseLogs) });
       setSession(res.data[0]);
       saveLiveDraft(session._id, { exerciseLogs: res.data[0].exerciseLogs, pendingSync: false });
       setPendingSync(false);
@@ -141,7 +145,7 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
     if (!current?._id) return;
     setPendingSync(false);
     try {
-      const res = await fitnessApi.logSession(current._id, { exerciseLogs: current.exerciseLogs });
+      const res = await fitnessApi.logSession(current._id, { exerciseLogs: clampExerciseLogs(current.exerciseLogs) });
       setSession(res.data[0]);
       saveLiveDraft(current._id, { exerciseLogs: res.data[0].exerciseLogs, pendingSync: false });
       toast.success('Synced');
@@ -173,18 +177,18 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
   const handleFinish = async () => {
     setFinishing(true);
     try {
-      await fitnessApi.logSession(session._id, { exerciseLogs: session.exerciseLogs });
-      const res = await fitnessApi.finishSession(session._id, { mood: 'good' });
+      const res = await fitnessApi.finishSession(session._id, {
+        exerciseLogs: clampExerciseLogs(session.exerciseLogs), mood: 'good', includeSummary: true,
+      });
       const result = res.data[0];
-      notifyStreakUpdated();
+      notifyStreakUpdated(result.streak?.currentStreak);
       if (result.newPRs?.length) toast.success(`New PR! ${result.newPRs.length} record(s) broken!`);
       if (result.badgesEarned?.length) toast.success(`Badge earned: ${result.badgesEarned.map((b) => b.name).join(', ')}`);
       toast.success('Workout complete!');
       clearLiveDraft(session._id);
       setPendingSync(false);
       setSession(result.session);
-      const summaryRes = await fitnessApi.getTodaySessionSummary();
-      setSessionSummary(summaryRes.data[0]);
+      setSessionSummary(result.summary);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -201,8 +205,9 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
       const today = new Date();
       const dayIndex = today.getDay();
       const dayOfWeek = DAY_KEYS[dayIndex === 0 ? 6 : dayIndex - 1];
-      const res = await fitnessApi.startSession({ planId: plan._id, dayOfWeek });
+      const res = await fitnessApi.startSession({ planId: plan._id, dayOfWeek, includeSummary: true });
       setSession(res.data[0]);
+      setSessionSummary(res.meta.extra?.summary);
       setElapsed(0);
     } catch (err) {
       toast.error(err.message);
@@ -212,11 +217,10 @@ export function LiveWorkoutLog({ plan: planProp, onRequestWeekSelect }) {
   const handleStartNextSession = async () => {
     try {
       const dayOfWeek = session?.dayOfWeek;
-      const res = await fitnessApi.startSession({ planId: plan?._id, dayOfWeek });
+      const res = await fitnessApi.startSession({ planId: plan?._id, dayOfWeek, includeSummary: true });
       setSession(res.data[0]);
       setElapsed(0);
-      const summaryRes = await fitnessApi.getTodaySessionSummary();
-      setSessionSummary(summaryRes.data[0]);
+      setSessionSummary(res.meta.extra?.summary);
     } catch (err) {
       toast.error(err.message);
     }

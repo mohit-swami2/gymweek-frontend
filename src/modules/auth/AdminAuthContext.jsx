@@ -1,55 +1,60 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { adminApi } from '../../common/api/client.js';
+import { toast } from 'sonner';
+import { adminApi, loadBootstrap, clearApiCache } from '../../common/api/client.js';
+import { useSessionGuard, purgeLocalData, broadcastLogout } from './session.js';
 
 const AdminAuthContext = createContext(null);
 
 export function AdminAuthProvider({ children }) {
   const [admin, setAdmin] = useState(null);
+  const [expiresAt, setExpiresAt] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const setSession = (token, adminData) => {
-    if (token) localStorage.setItem('gymweek_admin_token', token);
+  const setSession = ({ admin: adminData, expiresAt: expiry }) => {
     setAdmin(adminData);
+    setExpiresAt(expiry || null);
   };
 
   const clearSession = () => {
-    localStorage.removeItem('gymweek_admin_token');
     setAdmin(null);
+    setExpiresAt(null);
   };
 
-  const loadAdmin = async () => {
-    if (!localStorage.getItem('gymweek_admin_token')) { setLoading(false); return; }
-    try {
-      const res = await adminApi.get('/auth/profile');
-      setAdmin(res.data[0]);
-    } catch {
-      clearSession();
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    loadBootstrap()
+      .then((boot) => { if (boot.admin?.admin) setSession(boot.admin); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
-  useEffect(() => { loadAdmin(); }, []);
+  useSessionGuard('admin', Boolean(admin), expiresAt, clearSession);
 
   const login = async (email, password) => {
     const res = await adminApi.post('/auth/login', { email, password });
-    const { admin: a, token } = res.data[0];
-    setSession(token, a);
-    return a;
+    setSession(res.data[0]);
+    return res.data[0].admin;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await adminApi.post('/auth/logout');
+    } catch {
+      toast.error('Could not sign out. Check your connection and try again.');
+      return;
+    }
+    clearApiCache();
+    purgeLocalData({ drafts: true });
+    broadcastLogout('admin');
     clearSession();
     window.location.href = '/admin/login';
   };
 
+  // The admin cookie stays in place; the API adds a separate, short-lived user cookie.
   const impersonateUser = async (userId) => {
     const res = await adminApi.post(`/users/${userId}/impersonate`);
-    const { token, user } = res.data[0];
-    localStorage.setItem('gymweek_admin_token_backup', localStorage.getItem('gymweek_admin_token'));
-    localStorage.setItem('gymweek_user_token', token);
+    purgeLocalData({ drafts: true });
     window.location.href = '/dashboard';
-    return user;
+    return res.data[0].user;
   };
 
   return (

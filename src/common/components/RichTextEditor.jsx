@@ -1,8 +1,11 @@
+import { sanitizeHtml, safeUrl, isPlaceholderHref } from '../utils/sanitize.js';
+import { LIMITS } from '../utils/validation.js';
 import { useEffect, useRef, useState } from 'react';
 import {
   Bold, Italic, Underline, Heading1, Heading2, Pilcrow,
   List, ListOrdered, Quote, Link2, Eraser, Code2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import './rich-text-editor.css';
 
 /**
@@ -11,22 +14,29 @@ import './rich-text-editor.css';
  * plain HTML string, so it drops straight into the existing form state and the
  * live HtmlPreview. A "source" toggle lets power users edit raw HTML directly.
  */
-export function RichTextEditor({ value = '', onChange, minHeight = 280, placeholder = 'Start writing…' }) {
+export function RichTextEditor({ value = '', onChange, minHeight = 280, placeholder = 'Start writing…', maxLength = LIMITS.cmsHtml }) {
   const editorRef = useRef(null);
+  const lastValue = useRef(null);
   const [showSource, setShowSource] = useState(false);
 
   // Keep the contentEditable DOM in sync with external value changes (e.g. when
   // a different row is opened) without clobbering the caret during typing.
   useEffect(() => {
     const el = editorRef.current;
-    if (!el) return;
-    if (!showSource && value !== el.innerHTML) {
-      el.innerHTML = value || '';
+    if (showSource || !el) {
+      lastValue.current = null;
+      return;
+    }
+    // Values this editor emitted are already in the DOM; rewriting would move the caret.
+    if (value !== lastValue.current) {
+      el.innerHTML = sanitizeHtml(value);
+      lastValue.current = value;
     }
   }, [value, showSource]);
 
   const emit = () => {
-    const html = editorRef.current?.innerHTML ?? '';
+    const html = sanitizeHtml(editorRef.current?.innerHTML ?? '');
+    lastValue.current = html;
     onChange?.(html);
   };
 
@@ -40,7 +50,13 @@ export function RichTextEditor({ value = '', onChange, minHeight = 280, placehol
 
   const addLink = () => {
     const url = window.prompt('Link URL (include https://)', 'https://');
-    if (url) exec('createLink', url);
+    if (!url) return;
+    const link = isPlaceholderHref(url) ? url.trim() : safeUrl(url);
+    if (!link) {
+      toast.error('Enter a valid link starting with https://, mailto:, tel:, / or #');
+      return;
+    }
+    exec('createLink', link);
   };
 
   const tools = [
@@ -98,6 +114,7 @@ export function RichTextEditor({ value = '', onChange, minHeight = 280, placehol
           className="rte__source"
           style={{ minHeight }}
           value={value}
+          maxLength={maxLength}
           spellCheck={false}
           onChange={(e) => onChange?.(e.target.value)}
         />

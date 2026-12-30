@@ -1,3 +1,5 @@
+import { safeUrl } from '../../common/utils/sanitize.js';
+import { checkAll, validateTime, validateTimezone, validateBoolean } from '../../common/utils/validation.js';
 import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -44,10 +46,12 @@ export function TelegramSettings() {
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const [data] = await tgApi('/link', { method: 'POST', body: { timezone } });
-      setLink(data.url);
+      const url = safeUrl(data.url);
+      if (!url) throw new Error('Received an invalid Telegram link');
+      setLink(url);
       if (tab) {
         tab.opener = null;
-        tab.location.href = data.url;
+        tab.location.href = url;
       }
     } catch (err) {
       tab?.close();
@@ -64,11 +68,21 @@ export function TelegramSettings() {
     finally { setBusy(false); }
   };
 
-  const save = () => run(async () => {
-    const [s] = await tgApi('/settings', { method: 'PATCH', body: form });
-    setStatus(s);
-    setForm(s.settings);
-  }, 'Telegram settings saved');
+  const save = () => {
+    if (!checkAll(
+      validateTime(form.reminderTime, 'Daily plan time'),
+      validateTime(form.followUpTime, 'Evening reminder time'),
+      validateTimezone(form.timezone),
+      Object.entries(form)
+        .filter(([key]) => key === 'enabled' || key.endsWith('Enabled'))
+        .map(([, value]) => validateBoolean(value, 'Each reminder setting')),
+    )) return;
+    run(async () => {
+      const [s] = await tgApi('/settings', { method: 'PATCH', body: form });
+      setStatus(s);
+      setForm(s.settings);
+    }, 'Telegram settings saved');
+  };
 
   const disconnect = () => {
     if (!window.confirm('Disconnect Telegram from GymWeek? Your saved workouts will remain.')) return;
@@ -110,7 +124,7 @@ export function TelegramSettings() {
             <Send size={16} /> Connect Telegram
           </button>
           {authMeta?.isImpersonating && <p className="tg-muted">The user must connect Telegram from their own account.</p>}
-          {link && <p className="tg-muted">Waiting for confirmation… <a href={link} target="_blank" rel="noreferrer">Open Telegram again</a>. This link expires in 15 minutes.</p>}
+          {safeUrl(link) && <p className="tg-muted">Waiting for confirmation… <a href={safeUrl(link)} target="_blank" rel="noreferrer">Open Telegram again</a>. This link expires in 15 minutes.</p>}
         </>
       )}
 
@@ -118,20 +132,20 @@ export function TelegramSettings() {
         <div className="tg-stack">
           <p className="tg-muted">
             Connected as <strong>{status.username ? `@${status.username}` : status.firstName || 'Telegram user'}</strong>
-            {status.botUsername ? <> · Bot: <a href={`https://t.me/${status.botUsername}`} target="_blank" rel="noreferrer">@{status.botUsername}</a></> : null}
+            {status.botUsername ? <> · Bot: <a href={safeUrl(`https://t.me/${encodeURIComponent(status.botUsername)}`)} target="_blank" rel="noreferrer">@{status.botUsername}</a></> : null}
           </p>
           {status.blocked && <p className="tg-error">The bot can't message you. Unblock it in Telegram and send /start.</p>}
           <label className="tg-check"><input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} /> Enable Telegram notifications</label>
           <div className="tg-grid">
             <label>Daily plan time
-              <input type="time" value={form.reminderTime} onChange={(e) => set('reminderTime', e.target.value)} />
+              <input type="time" required value={form.reminderTime} onChange={(e) => set('reminderTime', e.target.value)} />
             </label>
             <label>Evening reminder time
-              <input type="time" value={form.followUpTime} onChange={(e) => set('followUpTime', e.target.value)} />
+              <input type="time" required value={form.followUpTime} onChange={(e) => set('followUpTime', e.target.value)} />
             </label>
           </div>
           <label className="tg-label">Timezone
-            <select value={form.timezone} onChange={(e) => set('timezone', e.target.value)}>
+            <select required value={form.timezone} onChange={(e) => set('timezone', e.target.value)}>
               {[...new Set([form.timezone, 'UTC', ...zones])].map((z) => <option key={z} value={z}>{z}</option>)}
             </select>
           </label>

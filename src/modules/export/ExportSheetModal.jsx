@@ -1,3 +1,5 @@
+import { checkAll, validateOption } from '../../common/utils/validation.js';
+import { DAY_KEYS } from '../../common/utils/dateUtils.js';
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,6 +16,7 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
   const [dayOfWeek, setDayOfWeek] = useState(dayProp || 'monday');
   const [downloading, setDownloading] = useState(false);
   const [sheetData, setSheetData] = useState(null);
+  const [themesLoaded, setThemesLoaded] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -23,21 +26,27 @@ export function ExportSheetModal({ open, onClose, planId: planIdProp, dayOfWeek:
       if (available.length) {
         setTheme((current) => available.some((t) => t.slug === current) ? current : available[0].slug);
       }
-    }).catch(() => {});
-    fitnessApi.getCurrentPlan().then((res) => setPlan(res.data[0])).catch(() => {});
-  }, [open]);
+    }).catch(() => {}).finally(() => setThemesLoaded(true));
+    if (!planIdProp) fitnessApi.getCurrentPlan().then((res) => setPlan(res.data[0])).catch(() => {});
+  }, [open, planIdProp]);
 
   const planId = planIdProp || plan?._id;
 
   useEffect(() => {
-    if (!open || !planId) return;
+    // Wait for themes so the preview isn't fetched once with an unavailable default.
+    if (!open || !planId || !themesLoaded) return;
     fitnessApi.exportWorkoutSheet({ planId, dayOfWeek, theme, scope, format: 'json' })
       .then((res) => setSheetData(res.data[0]?.sheetData))
       .catch(() => {});
-  }, [open, planId, dayOfWeek, theme, scope]);
+  }, [open, planId, themesLoaded, dayOfWeek, theme, scope]);
 
   const handleDownloadPdf = async () => {
     if (!planId) { toast.error('Save a plan first'); return; }
+    if (!checkAll(
+      validateOption(scope, ['day', 'week'], 'Scope'),
+      validateOption(dayOfWeek, DAY_KEYS, 'Day'),
+      validateOption(theme, themes.length ? themes.map((t) => t.slug) : ['minimal'], 'Design theme'),
+    )) return;
     setDownloading(true);
     try {
       await fitnessApi.exportWorkoutSheet({ planId, dayOfWeek, theme, scope, format: 'pdf' });

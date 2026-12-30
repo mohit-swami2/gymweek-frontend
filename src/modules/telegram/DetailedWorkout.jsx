@@ -1,3 +1,4 @@
+import { LIMITS, SET_TYPES, checkAll, firstError, clampInput, clampNumber, clampExerciseLogs, validateDuration, validateNote, validateMood, validateWeight, validateReps, validateRpe, validateOption, validateSetNote, validateSkipReason } from '../../common/utils/validation.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, Plus, SkipForward, Trash2, Trophy } from 'lucide-react';
@@ -13,13 +14,15 @@ const MOODS = [
 
 const numeric = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
 
+// Autosave must never send values the API rejects, so out-of-range input is clamped.
 function payload(s) {
+  const duration = numeric(s.durationMinutes);
   return {
     version: s.version,
-    overallNote: s.overallNote || '',
+    overallNote: (s.overallNote || '').slice(0, LIMITS.note),
     mood: s.mood || null,
-    durationMinutes: s.durationMinutes === '' || s.durationMinutes == null ? null : Number(s.durationMinutes),
-    exerciseLogs: s.exerciseLogs.map((e) => ({
+    durationMinutes: duration === null ? null : clampNumber(Math.round(duration), 1, LIMITS.duration),
+    exerciseLogs: clampExerciseLogs(s.exerciseLogs, { integerReps: true }).map((e) => ({
       exerciseId: e.exerciseId?._id || e.exerciseId,
       skipped: Boolean(e.skipped),
       note: e.note || '',
@@ -38,6 +41,30 @@ function payload(s) {
       })),
     })),
   };
+}
+
+function validateWorkout(s) {
+  return firstError(
+    validateDuration(s.durationMinutes, true),
+    validateNote(s.overallNote, 'Workout note'),
+    validateMood(s.mood),
+    s.exerciseLogs.map((e) => {
+      const name = e.exerciseId?.name || 'Exercise';
+      return firstError(
+        validateNote(e.note, `${name} note`),
+        e.setLogs.map((set, j) => {
+          const at = `${name}, set ${j + 1}`;
+          return firstError(
+            validateWeight(set.actualWeight, `${at} weight`),
+            validateReps(set.actualReps, `${at} reps`, true),
+            validateRpe(set.rpe, `${at} effort`),
+            validateOption(set.setType, SET_TYPES, 'Set type', { required: false }),
+            validateSetNote(set.note, `${at} note`),
+          );
+        }),
+      );
+    }),
+  );
 }
 
 export function DetailedWorkout({ initialSession, mini = false, onBack, onChanged }) {
@@ -119,7 +146,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
 
   const reload = async () => {
     try {
-      const [s] = await tgApi(`/sessions/${current.current._id}`, { mini });
+      const [s] = await tgApi(`/sessions/${current.current._id}`, { mini, fresh: true });
       current.current = s;
       version.current = s.version;
       dirty.current = false;
@@ -139,10 +166,11 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
     set.completed = true;
     set.skipped = false;
     if (set.actualWeight == null || set.actualWeight === '') set.actualWeight = set.targetWeight ?? 0;
-    if (set.actualReps == null || set.actualReps === '') set.actualReps = set.targetReps ?? 0;
+    if (set.actualReps == null || set.actualReps === '') set.actualReps = Math.round(set.targetReps ?? 0);
   };
 
   const finish = async () => {
+    if (!checkAll(validateWorkout(current.current))) return;
     const remaining = current.current.exerciseLogs.reduce((n, e) => n + (e.skipped ? 0
       : e.setLogs.filter((s) => !s.completed && !s.skipped).length), 0);
     if (remaining && !window.confirm(`${remaining} set(s) are not logged. Save this as a partial workout?`)) return;
@@ -203,6 +231,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
   };
 
   const skipWorkout = async () => {
+    if (!checkAll(validateSkipReason(skipReason))) return;
     try {
       if (!(await flush())) return;
       const [s] = await tgApi(`/sessions/${session._id}/skip`, { method: 'POST', mini, body: { reason: skipReason } });
@@ -355,21 +384,21 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
                         <label>Weight (kg)
                           <input type="number" inputMode="decimal" min="0" max="2000" step="0.5"
                             placeholder={String(set.targetWeight ?? 0)} value={set.actualWeight ?? ''}
-                            onChange={(ev) => setField(i, j, { actualWeight: ev.target.value })} />
+                            onChange={(ev) => setField(i, j, { actualWeight: clampInput(ev.target.value, 0, LIMITS.weight) })} />
                         </label>
                         <label>Reps
                           <input type="number" inputMode="numeric" min="0" max="10000" step="1"
                             placeholder={String(set.targetReps ?? 0)} value={set.actualReps ?? ''}
-                            onChange={(ev) => setField(i, j, { actualReps: ev.target.value })} />
+                            onChange={(ev) => setField(i, j, { actualReps: clampInput(ev.target.value, 0, LIMITS.reps, { integer: true }) })} />
                         </label>
                         <label>Effort (RPE)
-                          <select value={set.rpe ?? ''} onChange={(ev) => setField(i, j, { rpe: ev.target.value })}>
+                          <select value={set.rpe ?? ''} onChange={(ev) => setField(i, j, { rpe: clampInput(ev.target.value, 1, 10, { integer: true }) })}>
                             <option value="">Not set</option>
                             {Array.from({ length: 10 }, (_, n) => <option key={n + 1} value={n + 1}>{n + 1}/10</option>)}
                           </select>
                         </label>
                         <label>Set type
-                          <select value={set.setType || 'normal'} onChange={(ev) => setField(i, j, { setType: ev.target.value })}>
+                          <select value={set.setType || 'normal'} onChange={(ev) => SET_TYPES.includes(ev.target.value) && setField(i, j, { setType: ev.target.value })}>
                             <option value="warmup">Warm-up</option>
                             <option value="normal">Normal</option>
                             <option value="dropset">Drop set</option>
@@ -403,7 +432,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
                 ))}
 
                 {!readOnly && !e.skipped && (
-                  <button type="button" className="tg-secondary" onClick={() => change((s) => {
+                  <button type="button" className="tg-secondary" onClick={() => checkAll(e.setLogs.length >= LIMITS.sets ? `An exercise can have at most ${LIMITS.sets} sets` : '') && change((s) => {
                     const sets = s.exerciseLogs[i].setLogs;
                     const last = sets[sets.length - 1];
                     sets.push({
@@ -442,7 +471,7 @@ export function DetailedWorkout({ initialSession, mini = false, onBack, onChange
           <label className="tg-label">Duration (minutes)
             <input type="number" min="1" max="1440" step="1" inputMode="numeric"
               placeholder="Enter duration" value={session.durationMinutes ?? ''}
-              onChange={(ev) => change((s) => { s.durationMinutes = ev.target.value; })} />
+              onChange={(ev) => change((s) => { s.durationMinutes = clampInput(ev.target.value, 1, LIMITS.duration, { integer: true }); })} />
           </label>
           <label className="tg-label">Workout note
             <textarea rows={3} maxLength={2000} value={session.overallNote || ''}

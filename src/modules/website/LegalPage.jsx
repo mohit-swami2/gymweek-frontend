@@ -1,5 +1,6 @@
+import { sanitizeHtml } from '../../common/utils/sanitize.js';
 import { SkeletonBlock } from '../../common/components/Skeleton.jsx';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { websiteApi } from '../../common/api/client.js';
@@ -34,7 +35,7 @@ export function LegalPage({ type }) {
   const isTerms = type === 'terms';
   const pageTitle = isTerms ? 'Terms & Conditions' : 'Privacy Policy';
   const apiPath = isTerms ? '/cms/terms/terms-and-conditions' : '/cms/privacy/privacy-policy';
-  const html = doc ? withoutDuplicateTitle(doc.content, doc.title || pageTitle) : '';
+  const html = useMemo(() => (doc ? sanitizeHtml(withoutDuplicateTitle(doc.content, doc.title || pageTitle)) : ''), [doc, pageTitle]);
 
   useEffect(() => {
     document.documentElement.classList.add('gw-public-site');

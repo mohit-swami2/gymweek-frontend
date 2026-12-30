@@ -1,4 +1,5 @@
 import { WellnessCard } from '../telegram/WellnessCard.jsx';
+import { tgApi } from '../telegram/telegramApi.js';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Flame, Trophy, CalendarDays, Play, CheckCircle2, Zap, AlertTriangle, ClipboardList, Download, Dumbbell, History, ArrowUpRight, Layers3 } from 'lucide-react';
@@ -95,6 +96,7 @@ export function DashboardView() {
       setTodaySession(sessionRes.data[0] || null);
       setSessionSummary(summaryRes.data[0] || null);
       setStreakInfo(streakRes.data[0]);
+      notifyStreakUpdated(streakRes.data[0]?.currentStreak || 0);
       setAdherence(adhRes.data[0]);
       setRecentSessions(recentRes.data || []);
       setWeekSessions(weekRes.data || []);
@@ -104,8 +106,10 @@ export function DashboardView() {
   };
 
   useEffect(() => {
+    // Requested alongside the dashboard so both travel in one call.
+    tgApi('/wellness').catch(() => {});
     loadData()
-      .catch((err) => toast.error(err.message))
+      .catch((err) => { toast.error(err.message); notifyStreakUpdated(); })
       .finally(() => setLoading(false));
   }, []);
 

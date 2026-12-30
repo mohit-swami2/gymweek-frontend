@@ -60,7 +60,7 @@ frontend/
 ## Prerequisites
 
 - Node.js 20+
-- GymWeek API running at `http://localhost:5000`
+- GymWeek API running at `http://localhost:5050`
 
 ## Setup
 
@@ -109,12 +109,14 @@ For production, set to your deployed API URL (e.g. `https://api.gymweek.app`).
 
 ## API Clients
 
-| Client | Token key | Base path |
+| Client | HttpOnly cookie | Base path |
 |--------|-----------|-----------|
-| `websiteApi` | `gymweek_user_token` | `/api/website` |
-| `adminApi` | `gymweek_admin_token` | `/api/admin` |
+| `websiteApi` | `gw_user_session` | `/api/website` |
+| `adminApi` | `gw_admin_session` | `/api/admin` |
 
 Response format: `{ success, message, data: [] }` — always unwrap `data[0]` for single objects.
+
+Session tokens are never stored in the browser. Identical requests are shared, and parallel reads are sent together to `POST /api/batch`.
 
 ## Admin Panel Features
 
@@ -152,18 +154,14 @@ Response format: `{ success, message, data: [] }` — always unwrap `data[0]` fo
 
 Update the API proxy target in `vercel.json` if your backend URL differs.
 
-## Default Admin Login
+## Admin Login
 
-| Field | Value |
-|-------|-------|
-| URL | http://localhost:5173/admin/login |
-| Email | mohit@mailinator.com |
-| Password | 123123123 |
+Open http://localhost:5173/admin/login. Create the first admin with the backend `npm run seed:admin` script.
 
 ## Impersonation Flow
 
 1. Admin → Users → **Login as User**
-2. Admin token backed up to `gymweek_admin_token_backup`
-3. User token stored in `gymweek_user_token`
+2. The admin cookie stays in place
+3. The API sets a separate, short-lived user cookie
 4. Redirect to `/dashboard`
 5. Banner shows **Exit & Return to Admin**

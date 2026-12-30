@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { websiteApi, adminApi } from '../common/api/client.js';
+import { websiteApi, adminApi, loadBootstrap } from '../common/api/client.js';
 import {
   applyThemeToDocument,
   bootstrapThemeForPath,
@@ -38,9 +38,9 @@ export function ThemeProvider({ children }) {
 
     (async () => {
       try {
-        const res = await websiteApi.get('/settings/themes');
+        const boot = await loadBootstrap();
         if (cancelled) return;
-        const merged = mergeThemesWithDefaults(res.data || []);
+        const merged = mergeThemesWithDefaults(boot.themes || []);
         saveCachedThemes(merged);
         setThemes(merged);
         applyPanelTheme(activePanelRef.current, merged);
@@ -76,7 +76,7 @@ export function ThemeProvider({ children }) {
   };
 
   const refreshThemes = async () => {
-    const res = await websiteApi.get('/settings/themes');
+    const res = await websiteApi.get('/settings/themes', { fresh: true });
     const merged = mergeThemesWithDefaults(res.data || []);
     saveCachedThemes(merged);
     setThemes(merged);

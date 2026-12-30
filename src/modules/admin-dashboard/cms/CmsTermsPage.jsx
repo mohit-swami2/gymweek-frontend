@@ -20,10 +20,10 @@ export function CmsTermsPage() {
         { key: 'status', label: 'Status' },
       ]}
       formFields={[
-        { name: 'title', label: 'Title' },
-        { name: 'slug', label: 'URL Slug' },
-        { name: 'version', label: 'Version' },
-        { name: 'content', label: 'Content', type: 'richtext', rows: 16 },
+        { name: 'title', label: 'Title', required: true, maxLength: 200 },
+        { name: 'slug', label: 'URL Slug', slug: true, maxLength: 120 },
+        { name: 'version', label: 'Version', maxLength: 20 },
+        { name: 'content', label: 'Content', type: 'richtext', rows: 16, required: true, maxLength: 200000 },
         { name: 'status', label: 'Status', type: 'select', options: ['draft', 'published', 'archived'] },
       ]}
       renderPreview={(form) => (

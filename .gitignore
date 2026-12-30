@@ -34,3 +34,6 @@ coverage/
 # Cache
 .cache/
 .vite/
+
+*.pem
+*.key

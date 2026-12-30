@@ -1,3 +1,6 @@
+import { useDebouncedValue } from '../../common/utils/useDebouncedValue.js';
+import { safeUrl } from '../../common/utils/sanitize.js';
+import { LIMITS, IMAGE_TYPES, checkAll, limitSearch, validateSearch, validateText, validateSlug, validateOption, validateMediaUrl, validateBoolean, validateImageFile } from '../../common/utils/validation.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Upload, Dumbbell } from 'lucide-react';
@@ -27,7 +30,7 @@ const EMPTY_FORM = {
 
 const mediaUrl = resolveMediaSrc;
 
-const exerciseImageSrc = (ex) => mediaUrl(ex?.mediaPreviewUrls?.[0] || ex?.mediaPreviewUrl || ex?.gifUrl);
+const exerciseImageSrc = (ex) => safeUrl(mediaUrl(ex?.mediaPreviewUrls?.[0] || ex?.mediaPreviewUrl || ex?.gifUrl));
 
 function ToggleField({ label, hint, checked, onChange }) {
   return (
@@ -52,6 +55,7 @@ export function ExercisesManagement() {
   const [muscleGroups, setMuscleGroups] = useState([]);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [query, applyQuery] = useDebouncedValue(search);
   const [muscleFilter, setMuscleFilter] = useState('');
   const [equipmentFilter, setEquipmentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -72,7 +76,7 @@ export function ExercisesManagement() {
   const fetchExercises = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { page, limit: 10, search: search || undefined };
+      const params = { page, limit: 10, search: query || undefined };
       if (muscleFilter) params.muscleGroup = muscleFilter;
       if (equipmentFilter) params.equipmentType = equipmentFilter;
       if (statusFilter) params.isActive = statusFilter === 'active';
@@ -84,7 +88,7 @@ export function ExercisesManagement() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, muscleFilter, equipmentFilter, statusFilter]);
+  }, [page, query, muscleFilter, equipmentFilter, statusFilter]);
 
   useEffect(() => { fetchExercises(); }, [fetchExercises]);
 
@@ -167,6 +171,10 @@ export function ExercisesManagement() {
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!checkAll(validateImageFile(file))) {
+      e.target.value = '';
+      return;
+    }
     setUploading(true);
     try {
       const result = await uploadAdminFile(file, 'exercises');
@@ -182,10 +190,20 @@ export function ExercisesManagement() {
   };
 
   const handleSave = async () => {
-    if (!form.name.trim() || !form.muscleGroup) {
-      toast.error('Name and muscle group are required');
-      return;
-    }
+    const muscles = form.secondaryMuscles.split(',').map((s) => s.trim()).filter(Boolean);
+    if (!checkAll(
+      validateText(form.name, 'Name', { max: LIMITS.exerciseName, required: true }),
+      validateSlug(form.slug),
+      validateText(form.muscleGroup, 'Muscle group', { required: true }),
+      validateOption(form.equipmentType, EQUIPMENT_TYPES, 'Equipment'),
+      validateOption(form.movementType, MOVEMENT_TYPES, 'Movement'),
+      muscles.length > 20 ? 'Add at most 20 secondary muscles' : '',
+      muscles.map((m) => validateText(m, 'Each secondary muscle', { max: 60 })),
+      validateText(form.instructions, 'Instructions', { max: LIMITS.instructions }),
+      validateMediaUrl(form.videoUrl, 'Video URL'),
+      validateMediaUrl(form.gifUrl, 'Image URL'),
+      validateBoolean(form.isActive, 'Active'),
+    )) return;
 
     const payload = {
       name: form.name.trim(),
@@ -241,7 +259,7 @@ export function ExercisesManagement() {
       label: 'Exercise',
       render: (r) => (
         <div className="admin-person">
-          {r.gifUrl ? (
+          {r.gifUrl && exerciseImageSrc(r) ? (
             <img className="admin-exercise-thumb" src={exerciseImageSrc(r)} alt={r.name} loading="lazy" />
           ) : (
             <span className="admin-iconbox admin-exercise-thumb"><Dumbbell size={20} /></span>
@@ -284,14 +302,15 @@ export function ExercisesManagement() {
           <input
             id="ex-search"
             placeholder="Name or slug..."
+            maxLength={LIMITS.search}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && fetchExercises()}
+            onChange={(e) => setSearch(limitSearch(e.target.value))}
+            onKeyDown={(e) => e.key === 'Enter' && checkAll(validateSearch(search)) && (page === 1 && query === search ? fetchExercises() : (setPage(1), applyQuery()))}
           />
         </div>
         <div>
           <label htmlFor="ex-muscle">Muscle group</label>
-          <select id="ex-muscle" value={muscleFilter} onChange={(e) => { setMuscleFilter(e.target.value); setPage(1); }}>
+          <select id="ex-muscle" value={muscleFilter} onChange={(e) => { if (!checkAll(validateOption(e.target.value, muscleGroups.map((mg) => mg.slug), 'Filter', { required: false }))) return; setMuscleFilter(e.target.value); setPage(1); }}>
             <option value="">All muscles</option>
             {muscleGroups.map((mg) => (
               <option key={mg._id} value={mg.slug}>{mg.name}</option>
@@ -300,7 +319,7 @@ export function ExercisesManagement() {
         </div>
         <div>
           <label htmlFor="ex-equipment">Equipment</label>
-          <select id="ex-equipment" value={equipmentFilter} onChange={(e) => { setEquipmentFilter(e.target.value); setPage(1); }}>
+          <select id="ex-equipment" value={equipmentFilter} onChange={(e) => { if (!checkAll(validateOption(e.target.value, EQUIPMENT_TYPES, 'Filter', { required: false }))) return; setEquipmentFilter(e.target.value); setPage(1); }}>
             <option value="">All equipment</option>
             {EQUIPMENT_TYPES.map((eq) => (
               <option key={eq} value={eq}>{eq}</option>
@@ -309,14 +328,14 @@ export function ExercisesManagement() {
         </div>
         <div>
           <label htmlFor="ex-status">Status</label>
-          <select id="ex-status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+          <select id="ex-status" value={statusFilter} onChange={(e) => { if (!checkAll(validateOption(e.target.value, ['active', 'inactive'], 'Filter', { required: false }))) return; setStatusFilter(e.target.value); setPage(1); }}>
             <option value="">All status</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
         </div>
         <div className="users-filters-grid__action">
-          <button type="button" className="btn-primary" onClick={() => { setPage(1); fetchExercises(); }} style={{ width: '100%' }}>
+          <button type="button" className="btn-primary" onClick={() => { if (!checkAll(validateSearch(search))) return; (page === 1 && query === search ? fetchExercises() : (setPage(1), applyQuery())); }} style={{ width: '100%' }}>
             Apply
           </button>
         </div>
@@ -382,6 +401,8 @@ export function ExercisesManagement() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Bench Press"
+              required
+              maxLength={LIMITS.exerciseName}
               style={{ marginBottom: 12 }}
             />
 
@@ -390,12 +411,14 @@ export function ExercisesManagement() {
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
               placeholder="bench-press"
+              maxLength={LIMITS.slug}
               style={{ marginBottom: 12 }}
             />
 
             <label style={labelStyle}>Muscle group</label>
             <select
               value={form.muscleGroup}
+              required
               onChange={(e) => setForm({ ...form, muscleGroup: e.target.value })}
               style={{ marginBottom: 12 }}
             >
@@ -425,6 +448,7 @@ export function ExercisesManagement() {
               value={form.secondaryMuscles}
               onChange={(e) => setForm({ ...form, secondaryMuscles: e.target.value })}
               placeholder="triceps, shoulders"
+              maxLength={1240}
               style={{ marginBottom: 12 }}
             />
 
@@ -433,6 +457,7 @@ export function ExercisesManagement() {
               value={form.instructions}
               onChange={(e) => setForm({ ...form, instructions: e.target.value })}
               rows={4}
+              maxLength={LIMITS.instructions}
               style={{ marginBottom: 12, width: '100%', resize: 'vertical' }}
             />
 
@@ -441,6 +466,7 @@ export function ExercisesManagement() {
               value={form.videoUrl}
               onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
               placeholder="https://..."
+              maxLength={LIMITS.url}
               style={{ marginBottom: 12 }}
             />
 
@@ -449,12 +475,13 @@ export function ExercisesManagement() {
               value={form.gifUrl}
               onChange={(e) => setForm({ ...form, gifUrl: e.target.value })}
               placeholder="/uploads-gymweek/exercises/..."
+              maxLength={LIMITS.url}
               style={{ marginBottom: 8 }}
             />
             <label className="btn-secondary exercise-modal__upload">
               <Upload size={14} />
               {uploading ? 'Uploading...' : 'Upload image'}
-              <input type="file" accept="image/*" hidden onChange={handleImageUpload} disabled={uploading} />
+              <input type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={handleImageUpload} disabled={uploading} />
             </label>
 
             <ToggleField

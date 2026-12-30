@@ -1,3 +1,5 @@
+import { useDebouncedValue } from '../../common/utils/useDebouncedValue.js';
+import { LIMITS, DATE_MIN, DATE_MAX, checkAll, limitSearch, validateOption, validateDate } from '../../common/utils/validation.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -49,27 +51,52 @@ export function SessionHistoryView() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  const [search] = useDebouncedValue(filters.search);
+  const { dayOfWeek } = filters;
+  // Ignore half-typed years so they never reach the API.
+  const from = validateDate(filters.from) ? '' : filters.from;
+  const to = validateDate(filters.to) ? '' : filters.to;
+  const listRequest = useRef(0);
+  const prefetched = useRef(null);
+  const latest = useRef({});
+  latest.current = { useSplitPane, selectedId: selected?._id };
+
   const loadSessions = useCallback(async () => {
+    const request = ++listRequest.current;
     setLoading(true);
     try {
       const params = { limit: 50, sortBy: 'sessionDate', sortOrder: 'desc', status: 'completed' };
-      if (filters.from) params.from = filters.from;
-      if (filters.to) params.to = filters.to;
-      if (filters.dayOfWeek) params.dayOfWeek = filters.dayOfWeek;
-      if (filters.search) params.search = filters.search;
+      if (from) params.from = from;
+      if (to) params.to = to;
+      if (dayOfWeek) params.dayOfWeek = dayOfWeek;
+      if (search) params.search = search;
+      // Desktop opens the first session automatically, so fetch its comparison in the same call.
+      if (latest.current.useSplitPane) {
+        params.includeComparison = 'true';
+        if (latest.current.selectedId) params.selectedId = latest.current.selectedId;
+      }
       const res = await fitnessApi.getSessions(params);
+      if (request !== listRequest.current) return;
+      prefetched.current = res.meta.extra || null;
       setSessions(res.data || []);
     } catch (err) {
-      toast.error(err.message);
+      if (request === listRequest.current) toast.error(err.message);
     } finally {
-      setLoading(false);
+      if (request === listRequest.current) setLoading(false);
     }
-  }, [filters]);
+  }, [from, to, dayOfWeek, search]);
 
   const openSession = useCallback(async (session) => {
     const request = ++detailRequest.current;
     setSelected(session);
     if (!useSplitPane) setDetailOpen(true);
+    const ready = prefetched.current;
+    prefetched.current = null;
+    if (ready?.sessionId === session._id) {
+      setComparison(ready.comparison);
+      setDetailLoading(false);
+      return;
+    }
     setDetailLoading(true);
     setComparison(null);
     try {
@@ -193,15 +220,15 @@ export function SessionHistoryView() {
         transition={{ delay: 0.15 }}
       >
         <Filter size={14} aria-hidden />
-        <DatePickerField label="From" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From date" />
-        <DatePickerField label="To" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To date" />
-        <select value={filters.dayOfWeek} onChange={(e) => setFilters({ ...filters, dayOfWeek: e.target.value })} aria-label="Day filter">
+        <DatePickerField label="From" max={filters.to || DATE_MAX} value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From date" />
+        <DatePickerField label="To" min={filters.from || DATE_MIN} value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To date" />
+        <select value={filters.dayOfWeek} onChange={(e) => checkAll(validateOption(e.target.value, Object.keys(DAY_LABELS), 'Day', { required: false })) && setFilters({ ...filters, dayOfWeek: e.target.value })} aria-label="Day filter">
           <option value="">All days</option>
           {Object.entries(DAY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <div className="session-history__search">
           <Search size={14} />
-          <input aria-label="Search notes" placeholder="Search notes…" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
+          <input aria-label="Search notes" placeholder="Search notes…" maxLength={LIMITS.search} value={filters.search} onChange={(e) => setFilters({ ...filters, search: limitSearch(e.target.value) })} />
         </div>
         {Object.values(filters).some(Boolean) && (
           <button type="button" className="btn-secondary session-history__clear" onClick={() => setFilters({ from: '', to: '', dayOfWeek: '', search: '' })}>

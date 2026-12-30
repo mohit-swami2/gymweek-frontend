@@ -1,3 +1,4 @@
+import { safeUrl } from '../../common/utils/sanitize.js';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -27,13 +28,14 @@ const COLORS = ['#c8ff00', '#b69cff', '#ffab66', '#65c8ff'];
 function Avatar({ testimonial, index }) {
   const [failed, setFailed] = useState(false);
   const name = testimonial.authorName || '';
+  const avatar = safeUrl(testimonial.avatarUrl);
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
   const color = COLORS[Array.from(name).reduce((sum, c) => sum + c.charCodeAt(0), 0) % COLORS.length] || COLORS[index % 4];
 
   return (
     <span className="uw-avatar" style={{ '--c': color }} aria-hidden="true">
-      {testimonial.avatarUrl && !failed
-        ? <img src={testimonial.avatarUrl} alt="" loading="lazy" onError={() => setFailed(true)} />
+      {avatar && !failed
+        ? <img src={avatar} alt="" loading="lazy" onError={() => setFailed(true)} />
         : initials}
     </span>
   );

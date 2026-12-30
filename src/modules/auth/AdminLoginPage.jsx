@@ -1,3 +1,4 @@
+import { checkAll, validateEmail, validateLoginPassword } from '../../common/utils/validation.js';
 import { AuthLayout, AuthField } from './AuthLayout.jsx';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -11,15 +12,15 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAdminAuth();
-  const { refreshThemes, setPanel } = useTheme();
+  const { setPanel } = useTheme();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!checkAll(validateEmail(email), validateLoginPassword(password))) return;
     setLoading(true);
     try {
-      await login(email, password);
-      await refreshThemes();
+      await login(email.trim(), password);
       setPanel('admin');
       toast.success('Welcome back, Super Admin');
       navigate('/admin');
@@ -34,10 +35,10 @@ export function AdminLoginPage() {
     <AuthLayout admin kind="login" title="Super Admin Login" subtitle="Manage GymWeek platform">
       <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
         <AuthField label="Admin email">
-          <input type="email" name="email" autoComplete="email" placeholder="admin@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" name="email" maxLength={254} autoComplete="email" placeholder="admin@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </AuthField>
         <AuthField label="Password">
-          <PasswordInput name="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordInput name="password" autoComplete="current-password" maxLength={128} placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </AuthField>
         <Link className="ua-forgot" to="/admin/forgot-password">Forgot password?</Link>
         <button type="submit" className="ua-submit" disabled={loading}>

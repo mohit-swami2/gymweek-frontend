@@ -1,3 +1,4 @@
+import { checkAll, validateOption, validateFontName, validateHexColor } from '../../common/utils/validation.js';
 import { SkeletonBlock } from '../../common/components/Skeleton.jsx';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -121,9 +122,16 @@ export function ThemeSettings() {
       toast.error('Select a theme preset first');
       return;
     }
+    const payload = buildPayload();
+    if (!checkAll(
+      validateOption(panel, PANELS, 'Panel'),
+      validateOption(payload.themeMode, ['light', 'dark', 'system'], 'Theme mode'),
+      validateFontName(payload.fontStyle),
+      ['primary', 'secondary', 'background', 'surface', 'accent'].map((key) => validateHexColor(payload.colors[key], `Theme ${key} color`)),
+    )) return;
     setSaving(true);
     try {
-      await updateTheme(panel, buildPayload());
+      await updateTheme(panel, payload);
       setSelectedPresetId(null);
       setFontStyle('');
       setThemeMode('');

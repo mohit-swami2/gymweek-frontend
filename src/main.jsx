@@ -11,6 +11,14 @@ import './index.css';
 import './responsive.css';
 import './premium-ui.css';
 
+import { captureResetToken } from './modules/auth/useResetToken.js';
+import { purgeLocalData } from './modules/auth/session.js';
+import { loadBootstrap } from './common/api/client.js';
+
+captureResetToken();
+purgeLocalData();
+loadBootstrap();
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>

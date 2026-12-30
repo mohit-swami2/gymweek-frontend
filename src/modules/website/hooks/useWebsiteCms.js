@@ -7,7 +7,7 @@ let fetchPromise = null;
 async function loadSections(force = false) {
   if (!force && cachedSections) return cachedSections;
   if (!force && fetchPromise) return fetchPromise;
-  fetchPromise = websiteApi.get('/cms/sections').then((res) => {
+  fetchPromise = websiteApi.get('/cms/sections', { fresh: force }).then((res) => {
     cachedSections = res.data || [];
     return cachedSections;
   }).finally(() => {

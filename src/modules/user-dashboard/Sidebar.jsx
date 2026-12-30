@@ -23,6 +23,7 @@ export function Sidebar({ activeView, onNavigate }) {
       const id = ++request;
       if (typeof event?.detail?.currentStreak === 'number') {
         setStreak(event.detail.currentStreak);
+        return;
       }
       fitnessApi.getStreak()
         .then((res) => {
@@ -31,7 +32,8 @@ export function Sidebar({ activeView, onNavigate }) {
         .catch(() => {});
     };
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
-    refresh();
+    // The dashboard response already includes the streak and announces it.
+    if (activeView !== 'dashboard') refresh();
     window.addEventListener(STREAK_EVENT, refresh);
     document.addEventListener('visibilitychange', onVisible);
     return () => {

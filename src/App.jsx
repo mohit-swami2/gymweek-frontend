@@ -48,7 +48,7 @@ function UserRoute({ children }) {
 function AdminRoute({ children }) {
   const { admin, loading } = useAdminAuth();
   if (loading) return <AdminShellSkeleton />;
-  if (!admin) return <Navigate to="/admin/login" replace />;
+  if (!admin || !['admin', 'superadmin'].includes(admin.role)) return <Navigate to="/admin/login" replace />;
   return children;
 }
 

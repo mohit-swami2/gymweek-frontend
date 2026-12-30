@@ -1,3 +1,5 @@
+import { useDebouncedValue } from '../../common/utils/useDebouncedValue.js';
+import { LIMITS, checkAll, limitSearch, validateText, validateOption, validateBoolean } from '../../common/utils/validation.js';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Quote } from 'lucide-react';
@@ -22,6 +24,7 @@ export function QuotesManagement() {
   const [meta, setMeta] = useState({});
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [query, applyQuery] = useDebouncedValue(search);
   const [category, setCategory] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [sortOrder, setSortOrder] = useState('desc');
@@ -40,7 +43,7 @@ export function QuotesManagement() {
         sortBy: 'createdAt',
         sortOrder,
         activeOnly: 'false',
-        search: search || undefined,
+        search: query || undefined,
         category: category || undefined,
         isActive: statusFilter === 'active' ? 'true' : statusFilter === 'inactive' ? 'false' : undefined,
       };
@@ -52,7 +55,7 @@ export function QuotesManagement() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, category, statusFilter, sortOrder]);
+  }, [page, query, category, statusFilter, sortOrder]);
 
   useEffect(() => { fetchQuotes(); }, [fetchQuotes]);
 
@@ -80,10 +83,12 @@ export function QuotesManagement() {
   };
 
   const handleSave = async () => {
-    if (!form.text?.trim()) {
-      toast.error('Quote text is required');
-      return;
-    }
+    if (!checkAll(
+      validateText(form.text, 'Quote text', { max: LIMITS.quote, required: true }),
+      validateText(form.author, 'Author', { max: LIMITS.author }),
+      validateOption(form.category, [...CATEGORIES, editing?.category], 'Category'),
+      validateBoolean(form.isActive, 'Active'),
+    )) return;
     setSaving(true);
     try {
       if (editing) {
@@ -135,20 +140,21 @@ export function QuotesManagement() {
               <input
                 type="search"
                 placeholder="Search quotes or authors…"
+                maxLength={LIMITS.search}
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => { setSearch(limitSearch(e.target.value)); setPage(1); }}
               />
             </label>
             <label className="admin-filter-field">
               <span>Category</span>
-              <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
+              <select value={category} onChange={(e) => { if (!checkAll(validateOption(e.target.value, CATEGORIES, 'Filter', { required: false }))) return; setCategory(e.target.value); setPage(1); }}>
                 <option value="">All categories</option>
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </label>
             <label className="admin-filter-field">
               <span>Status</span>
-              <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+              <select value={statusFilter} onChange={(e) => { if (!checkAll(validateOption(e.target.value, ['active', 'inactive'], 'Filter', { required: false }))) return; setStatusFilter(e.target.value); setPage(1); }}>
                 <option value="">All status</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
@@ -156,7 +162,7 @@ export function QuotesManagement() {
             </label>
             <label className="admin-filter-field">
               <span>Sort</span>
-              <select value={sortOrder} onChange={(e) => { setSortOrder(e.target.value); setPage(1); }}>
+              <select value={sortOrder} onChange={(e) => { if (!checkAll(validateOption(e.target.value, ['asc', 'desc'], 'Filter', { required: false }))) return; setSortOrder(e.target.value); setPage(1); }}>
                 <option value="desc">Newest first</option>
                 <option value="asc">Oldest first</option>
               </select>
@@ -219,7 +225,8 @@ export function QuotesManagement() {
               value={form.text}
               onChange={(e) => setForm({ ...form, text: e.target.value })}
               placeholder="Discipline beats motivation."
-              maxLength={500}
+              maxLength={LIMITS.quote}
+              required
             />
           </label>
           <label>
@@ -229,7 +236,7 @@ export function QuotesManagement() {
               value={form.author}
               onChange={(e) => setForm({ ...form, author: e.target.value })}
               placeholder="Unknown"
-              maxLength={120}
+              maxLength={LIMITS.author}
             />
           </label>
           <label>

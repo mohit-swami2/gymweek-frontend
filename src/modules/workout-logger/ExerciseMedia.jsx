@@ -1,3 +1,4 @@
+import { safeUrl } from '../../common/utils/sanitize.js';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react';
@@ -5,12 +6,16 @@ import { API_BASE_URL } from '../../config/api.js';
 
 /** Turn API media paths into browser-loadable URLs (presigned S3 or backend uploads). */
 export function resolveMediaSrc(url) {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (!url || typeof url !== 'string') return '';
+  if (/^https?:\/\//i.test(url)) return safeUrl(url);
+  // Bare storage keys become root-relative; other schemes are rejected.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('#')) return '';
+  const path = safeUrl(url.startsWith('/') ? url : `/${url}`);
+  if (!path) return '';
   // Dev: Vite proxies /uploads-gymweek → backend. Prod: prefix with API host.
-  if (import.meta.env.DEV) return url.startsWith('/') ? url : `/${url}`;
+  if (import.meta.env.DEV) return path;
   const base = API_BASE_URL;
-  return `${base}${url.startsWith('/') ? url : `/${url}`}`;
+  return safeUrl(`${base}${path}`);
 }
 
 export function getExerciseMediaUrls(exercise) {
@@ -49,7 +54,7 @@ export function ExerciseMedia({ exercise, alt, variant = 'card', autoPlay = true
         const img = new Image();
         img.onload = () => resolve(true);
         img.onerror = () => resolve(false);
-        img.src = url;
+        img.src = safeUrl(url);
       }))
     ).then(() => { if (!cancelled) setReady(true); });
     return () => { cancelled = true; };
@@ -77,7 +82,7 @@ export function ExerciseMedia({ exercise, alt, variant = 'card', autoPlay = true
         <AnimatePresence mode="sync" initial={false}>
           <motion.img
             key={`${urls[frame]}-${frame}`}
-            src={urls[frame]}
+            src={safeUrl(urls[frame])}
             alt={alt}
             className="workout-log__media-img"
             onError={() => setFailedSrc(urls[frame])}

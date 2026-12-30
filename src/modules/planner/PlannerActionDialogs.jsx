@@ -1,3 +1,4 @@
+import { LIMITS, checkAll, validateOption, validateTemplateName } from '../../common/utils/validation.js';
 import { useEffect, useState } from 'react';
 import { Copy, Bookmark } from 'lucide-react';
 import { Modal } from '../../common/components/Modal.jsx';
@@ -21,6 +22,10 @@ export function DuplicateDayModal({ source, plan, isPartialWeek, onClose, onConf
 
   const confirm = async () => {
     if (!target || busy) return;
+    if (!checkAll(
+      validateOption(target, DAY_KEYS.filter((d) => d !== source), 'Destination day'),
+      targetDay ? '' : 'Select a valid destination day',
+    )) return;
     setBusy(true);
     try {
       const ok = await onConfirm(source, target);
@@ -98,7 +103,7 @@ export function SaveTemplateModal({ open, onClose, onSave }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || busy) return;
+    if (busy || !checkAll(validateTemplateName(name))) return;
     setBusy(true);
     try {
       const ok = await onSave(name.trim());
@@ -118,6 +123,7 @@ export function SaveTemplateModal({ open, onClose, onSave }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
+          maxLength={LIMITS.templateName}
           autoComplete="off"
         />
         <div className="template-dialog__actions">

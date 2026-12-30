@@ -1,3 +1,4 @@
+import { DATE_MIN, DATE_MAX } from '../utils/validation.js';
 import { useRef } from 'react';
 import { Calendar } from 'lucide-react';
 
@@ -20,6 +21,8 @@ export function DatePickerField({ value, onChange, label, className = '', ...pro
         <input
           ref={inputRef}
           type="date"
+          min={DATE_MIN}
+          max={DATE_MAX}
           className="date-picker-field__input"
           value={value}
           onChange={onChange}

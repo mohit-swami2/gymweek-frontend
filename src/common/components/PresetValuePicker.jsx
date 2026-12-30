@@ -8,6 +8,8 @@ export function PresetValuePicker({
   unit = '',
   customLabel = 'Custom',
   customPlaceholder = '0',
+  min = 0,
+  max,
 }) {
   const [customMode, setCustomMode] = useState(() => {
     const n = Number(value);
@@ -52,6 +54,9 @@ export function PresetValuePicker({
       {customMode && (
         <input
           type="number"
+          min={min}
+          max={max}
+          step="any"
           className="preset-picker__input"
           placeholder={customPlaceholder}
           value={value === 0 ? '' : value ?? ''}

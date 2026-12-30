@@ -1,3 +1,4 @@
+import { checkAll, validateCheckInNote } from '../../common/utils/validation.js';
 import { SkeletonRows } from '../../common/components/Skeleton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -55,13 +56,15 @@ export function TelegramMiniApp() {
         app.setHeaderColor?.('#080808');
         app.setBackgroundColor?.('#080808');
         const params = new URLSearchParams(window.location.search);
-        const date = params.get('date');
-        const data = await load(date);
-        const id = params.get('session');
-        if (id && !cancelled) {
-          const [s] = await tgApi(`/sessions/${encodeURIComponent(id)}`, { mini: true });
-          if (!cancelled) setSession(s);
-        }
+        const rawDate = params.get('date');
+        const rawId = params.get('session');
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate || '') ? rawDate : null;
+        const id = /^[a-f\d]{24}$/i.test(rawId || '') ? rawId : null;
+        const [data, [s] = []] = await Promise.all([
+          load(date),
+          id ? tgApi(`/sessions/${id}`, { mini: true }) : undefined,
+        ]);
+        if (s && !cancelled) setSession(s);
         if (!cancelled && !data) setError('Could not load your workout.');
       } catch (err) {
         if (!cancelled) setError(err.message);
@@ -85,6 +88,7 @@ export function TelegramMiniApp() {
   };
 
   const checkIn = async () => {
+    if (!checkAll(validateCheckInNote(note))) return;
     setBusy(true);
     try {
       await tgApi('/checkin', { method: 'POST', mini: true, body: { note } });

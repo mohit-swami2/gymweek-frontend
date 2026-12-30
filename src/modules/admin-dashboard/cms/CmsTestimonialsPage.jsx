@@ -39,11 +39,11 @@ export function CmsTestimonialsPage() {
         { key: 'quote', label: 'Quote', render: (r) => `${r.quote?.slice(0, 50)}...` },
       ]}
       formFields={[
-        { name: 'authorName', label: 'Author Name' },
-        { name: 'authorDesignation', label: 'Designation' },
-        { name: 'quote', label: 'Quote', type: 'textarea', rows: 4 },
-        { name: 'rating', label: 'Rating', type: 'number' },
-        { name: 'order', label: 'Order', type: 'number' },
+        { name: 'authorName', label: 'Author Name', required: true, maxLength: 100 },
+        { name: 'authorDesignation', label: 'Designation', maxLength: 150 },
+        { name: 'quote', label: 'Quote', type: 'textarea', rows: 4, required: true, maxLength: 2000 },
+        { name: 'rating', label: 'Rating', type: 'number', min: 1, max: 5 },
+        { name: 'order', label: 'Order', type: 'number', min: -10000, max: 10000 },
         { name: 'status', label: 'Status', type: 'select', options: ['draft', 'published', 'archived'] },
         { name: 'isApproved', label: 'Approved for display on the website', type: 'checkbox' },
       ]}

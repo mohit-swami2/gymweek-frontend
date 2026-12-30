@@ -6,7 +6,7 @@ export function PasswordInput({ style, inputStyle, className = '', ...props }) {
 
   return (
     <div className={`password-input ${className}`.trim()} style={style}>
-      <input {...props} type={visible ? 'text' : 'password'} className="password-input__field" style={inputStyle} />
+      <input maxLength={128} {...props} type={visible ? 'text' : 'password'} className="password-input__field" style={inputStyle} />
       <button
         type="button"
         className="password-input__toggle"

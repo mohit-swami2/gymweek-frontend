@@ -1,5 +1,7 @@
+import { checkAll, validateNewPassword, newPasswordPlaceholder } from '../../common/utils/validation.js';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useResetToken, clearResetToken } from './useResetToken.js';
 import { toast } from 'sonner';
 import { websiteApi } from '../../common/api/client.js';
 import { AuthLayout, AuthField } from './AuthLayout.jsx';
@@ -9,8 +11,7 @@ import { PasswordInput } from '../../common/components/PasswordInput.jsx';
 export function ResetPasswordPage() {
   const { section, content } = useAuthCms('auth_reset_password');
   const [password, setPassword] = useState('');
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
+  const token = useResetToken();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -20,9 +21,11 @@ export function ResetPasswordPage() {
       toast.error('Invalid reset link');
       return;
     }
+    if (!checkAll(validateNewPassword(password))) return;
     setLoading(true);
     try {
       await websiteApi.post('/auth/reset-password', { token, password });
+      clearResetToken();
       toast.success('Password updated!');
       navigate('/auth/login');
     } catch (err) {
@@ -36,7 +39,7 @@ export function ResetPasswordPage() {
     <AuthLayout kind="recovery" title={section?.title || 'Set New Password'} subtitle={section?.subtitle || 'Choose a strong password'}>
       <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
         <AuthField label="New password">
-          <PasswordInput name="password" autoComplete="new-password" placeholder={content.passwordPlaceholder || 'Enter your new password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+          <PasswordInput name="password" autoComplete="new-password" placeholder={newPasswordPlaceholder(content.passwordPlaceholder)} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={72} />
         </AuthField>
         <button type="submit" className="ua-submit" disabled={loading || !token}>
           {loading ? (content.submitLoading || 'Saving...') : (content.submitLabel || 'Update Password')}

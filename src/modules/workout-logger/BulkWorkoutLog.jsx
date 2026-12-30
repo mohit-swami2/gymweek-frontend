@@ -1,3 +1,4 @@
+import { LIMITS, MOODS, checkAll, clampExerciseLogs, validateNumber, validateNote, validateMood } from '../../common/utils/validation.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
@@ -43,12 +44,25 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
   }, [initialSession]);
 
   const buildPayload = () => ({
-    exerciseLogs: buildExerciseLogsFromSimple(session.exerciseLogs, entries),
+    exerciseLogs: clampExerciseLogs(buildExerciseLogsFromSimple(session.exerciseLogs, entries)),
     overallNote: workoutNote,
     mood,
   });
 
+  const isValid = () => checkAll(
+    entries.map((e, i) => {
+      const name = session.exerciseLogs?.[i]?.exerciseId?.name || `Exercise ${i + 1}`;
+      return [
+        e.skipped || e.doneAsPlanned ? '' : validateNumber(e.adherencePercent, `${name} % completed`, { min: 0, max: 100 }),
+        validateNote(e.note?.trim(), `${name} note`),
+      ];
+    }),
+    validateMood(mood),
+    validateNote(workoutNote, 'Workout note'),
+  );
+
   const handleSaveDraft = async () => {
+    if (!isValid()) return;
     setSaving(true);
     try {
       const res = await fitnessApi.logSession(session._id, buildPayload());
@@ -64,12 +78,12 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
   };
 
   const handleFinish = async () => {
+    if (!isValid()) return;
     setFinishing(true);
     try {
-      await fitnessApi.logSession(session._id, buildPayload());
-      const res = await fitnessApi.finishSession(session._id, { overallNote: workoutNote, mood });
+      const res = await fitnessApi.finishSession(session._id, buildPayload());
       const result = res.data[0];
-      notifyStreakUpdated();
+      notifyStreakUpdated(result.streak?.currentStreak);
       if (result.newPRs?.length) toast.success(`New PR! ${result.newPRs.length} record(s)`);
       if (result.badgesEarned?.length) toast.success(`Badge: ${result.badgesEarned.map((b) => b.name).join(', ')}`);
       setComparison(result.comparison);
@@ -218,6 +232,7 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
                         <input
                           type="text"
                           value={entry.note}
+                          maxLength={LIMITS.note}
                           placeholder="e.g. Dropped weight on last 2 sets"
                           onChange={(e) => updateEntry(exIndex, { note: e.target.value })}
                         />
@@ -249,7 +264,7 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
       <div className="bulk-log__mood card">
         <label htmlFor="bulk-workout-mood">How did it feel?</label>
         <select id="bulk-workout-mood" value={mood} onChange={(e) => setMood(e.target.value)}>
-          {['terrible', 'bad', 'ok', 'good', 'great'].map((m) => <option key={m} value={m}>{m}</option>)}
+          {MOODS.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
       </div>
 
@@ -257,6 +272,7 @@ export function BulkWorkoutLog({ session: initialSession, onSessionChange }) {
         <label htmlFor="bulk-workout-note">Workout note (optional)</label>
         <textarea id="bulk-workout-note"
           value={workoutNote}
+          maxLength={LIMITS.note}
           onChange={(e) => setWorkoutNote(e.target.value)}
           placeholder="How did the session feel overall?"
           rows={2}

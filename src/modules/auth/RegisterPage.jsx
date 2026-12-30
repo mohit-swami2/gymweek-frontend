@@ -1,3 +1,4 @@
+import { checkAll, validateName, validateEmail, validateNewPassword, newPasswordPlaceholder } from '../../common/utils/validation.js';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,12 +13,14 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
+  const passwordHint = newPasswordPlaceholder(content.passwordPlaceholder);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!checkAll(validateName(form.name), validateEmail(form.email), validateNewPassword(form.password))) return;
     setLoading(true);
     try {
-      await register(form.name, form.email, form.password);
+      await register(form.name.trim(), form.email.trim(), form.password);
       toast.success('Account created!');
       navigate('/dashboard');
     } catch (err) {
@@ -31,13 +34,13 @@ export function RegisterPage() {
     <AuthLayout kind="register" title={section?.title || 'Create Account'} subtitle={section?.subtitle || 'Start your GymWeek fitness journey'}>
       <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
         <AuthField label="Full Name">
-          <input name="name" autoComplete="name" aria-label={content.namePlaceholder || 'Full Name'} placeholder={content.namePlaceholder || 'Your full name'} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <input name="name" minLength={2} maxLength={50} autoComplete="name" aria-label={content.namePlaceholder || 'Full Name'} placeholder={content.namePlaceholder || 'Your full name'} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
         </AuthField>
         <AuthField label="Email">
-          <input type="email" name="email" autoComplete="email" aria-label={content.emailPlaceholder || 'Email'} placeholder={content.emailPlaceholder || 'you@example.com'} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+          <input type="email" name="email" maxLength={254} autoComplete="email" aria-label={content.emailPlaceholder || 'Email'} placeholder={content.emailPlaceholder || 'you@example.com'} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
         </AuthField>
         <AuthField label="Password">
-          <PasswordInput name="password" autoComplete="new-password" aria-label={content.passwordPlaceholder || 'Password (min 6 chars)'} placeholder={content.passwordPlaceholder || 'Minimum 6 characters'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} />
+          <PasswordInput name="password" autoComplete="new-password" aria-label={passwordHint} placeholder={passwordHint} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} maxLength={72} />
         </AuthField>
         <button type="submit" className="ua-submit" disabled={loading}>
           {loading && <span className="ua-spinner" aria-hidden="true" />}

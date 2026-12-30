@@ -1,3 +1,6 @@
+import { useDebouncedValue } from '../utils/useDebouncedValue.js';
+import { LIMITS, checkAll, limitSearch, validateSearch, validateText, validateNumber, validateOption, validateBoolean, validateSlug } from '../utils/validation.js';
+import { safeUrl } from '../utils/sanitize.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Eye, Pencil, Trash2, Check, Globe, ExternalLink } from 'lucide-react';
@@ -7,6 +10,20 @@ import { AdminPageShell } from '../../modules/admin-dashboard/AdminPageShell.jsx
 import { HtmlPreview } from './PreviewPanel.jsx';
 import { RichTextEditor } from './RichTextEditor.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
+
+const fieldMaxLength = (field) => field.maxLength
+  ?? (field.type === 'richtext' ? LIMITS.cmsHtml : field.type === 'textarea' ? LIMITS.note : LIMITS.title);
+
+function validateField(field, value) {
+  const { label, required = false } = field;
+  if (field.type === 'checkbox') return validateBoolean(value, label);
+  if (field.type === 'select') return validateOption(value, field.options, label, { required });
+  if (field.type === 'number') {
+    return validateNumber(value, label, { min: field.min ?? 0, max: field.max ?? 100000, required });
+  }
+  if (field.slug) return validateSlug(value, label, { required });
+  return validateText(value, label, { max: fieldMaxLength(field), required });
+}
 
 export function CmsCrudPage({
   title,
@@ -27,6 +44,7 @@ export function CmsCrudPage({
   const [meta, setMeta] = useState({});
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [query, applyQuery] = useDebouncedValue(search);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -45,7 +63,7 @@ export function CmsCrudPage({
   const fetchItems = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.list({ page, limit: 10, search });
+      const res = await api.list({ page, limit: 10, search: query });
       setItems(res.data || []);
       setMeta(res.meta);
       if (inlineEditor && !activeRef.current && res.data?.length) {
@@ -61,7 +79,7 @@ export function CmsCrudPage({
     } finally {
       setLoading(false);
     }
-  }, [api, page, search, inlineEditor]);
+  }, [api, page, query, inlineEditor]);
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
 
@@ -112,6 +130,7 @@ export function CmsCrudPage({
 
   const handleSave = async (publish = false) => {
     if (saving) return;
+    if (!checkAll(formFields.map((field) => validateField(field, form[field.name])))) return;
     setSaving(true);
     try {
       const payload = publish === true ? { ...form, status: 'published' } : form;
@@ -199,13 +218,14 @@ export function CmsCrudPage({
         <input
           id={`${title}-search`}
           placeholder="Search..."
+          maxLength={LIMITS.search}
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          onKeyDown={(e) => e.key === 'Enter' && fetchItems()}
+          onChange={(e) => { setSearch(limitSearch(e.target.value)); setPage(1); }}
+          onKeyDown={(e) => e.key === 'Enter' && checkAll(validateSearch(search)) && (page === 1 && query === search ? fetchItems() : (setPage(1), applyQuery()))}
         />
       </div>
       <div className="users-filters-grid__action">
-        <button type="button" className="btn-primary" onClick={() => { setPage(1); fetchItems(); }}>
+        <button type="button" className="btn-primary" onClick={() => { if (!checkAll(validateSearch(search))) return; (page === 1 && query === search ? fetchItems() : (setPage(1), applyQuery())); }}>
           Apply
         </button>
       </div>
@@ -233,17 +253,21 @@ export function CmsCrudPage({
               value={form[field.name] || ''}
               onChange={(html) => setForm((prev) => ({ ...prev, [field.name]: html }))}
               minHeight={(field.rows || 12) * 22}
+              maxLength={fieldMaxLength(field)}
             />
           ) : field.type === 'textarea' ? (
             <textarea
               id={`cms-${field.name}`}
               rows={field.rows || 6}
+              maxLength={fieldMaxLength(field)}
+              required={field.required}
               value={form[field.name] || ''}
               onChange={(e) => setForm({ ...form, [field.name]: e.target.value })}
             />
           ) : field.type === 'select' ? (
             <select
               id={`cms-${field.name}`}
+              required={field.required}
               value={form[field.name] || ''}
               onChange={(e) => setForm({ ...form, [field.name]: e.target.value })}
             >
@@ -253,6 +277,11 @@ export function CmsCrudPage({
             <input
               id={`cms-${field.name}`}
               type={field.type || 'text'}
+              required={field.required}
+              {...(field.slug ? { pattern: '[A-Za-z0-9_\\-]*' } : {})}
+              {...(field.type === 'number'
+                ? { min: field.min ?? 0, max: field.max ?? 100000 }
+                : { maxLength: fieldMaxLength(field) })}
               value={form[field.name] || ''}
               onChange={(e) => setForm({
                 ...form,
@@ -361,7 +390,7 @@ export function CmsCrudPage({
                       Review your changes in the preview before publishing them to the website.
                     </p>
                     {publicPath && (
-                      <a className="btn-secondary" href={publicPath} target="_blank" rel="noreferrer">
+                      <a className="btn-secondary" href={safeUrl(publicPath) || undefined} target="_blank" rel="noreferrer">
                         <ExternalLink size={14} /> View public page
                       </a>
                     )}

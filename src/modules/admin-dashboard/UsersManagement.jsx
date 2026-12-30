@@ -1,3 +1,5 @@
+import { useDebouncedValue } from '../../common/utils/useDebouncedValue.js';
+import { LIMITS, NEW_PASSWORD_PLACEHOLDER, checkAll, limitSearch, validateSearch, validateName, validateEmail, validateNewPassword, validateOption, validateBoolean } from '../../common/utils/validation.js';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { LogIn, Trash2, Ban, Plus, Pencil, Users, Activity, Shield, UserPlus } from 'lucide-react';
@@ -42,6 +44,7 @@ export function UsersManagement() {
   const [meta, setMeta] = useState({});
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [query, applyQuery] = useDebouncedValue(search);
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -65,7 +68,7 @@ export function UsersManagement() {
       } : null);
     }).catch(() => {});
     try {
-      const params = { page, limit: 10, search: search || undefined };
+      const params = { page, limit: 10, search: query || undefined };
       if (roleFilter) params.role = roleFilter;
       if (statusFilter) params.isActive = statusFilter === 'active';
       const res = await usersApi.list(params);
@@ -76,7 +79,7 @@ export function UsersManagement() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, roleFilter, statusFilter]);
+  }, [page, query, roleFilter, statusFilter]);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
@@ -106,14 +109,14 @@ export function UsersManagement() {
   };
 
   const handleSave = async () => {
-    if (!form.name.trim() || !form.email.trim()) {
-      toast.error('Name and email are required');
-      return;
-    }
-    if (!editing && (!form.password || form.password.length < 6)) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
+    if (!checkAll(
+      validateName(form.name),
+      validateEmail(form.email),
+      editing ? '' : validateNewPassword(form.password),
+      validateOption(form.role, ['user', 'admin'], 'Role'),
+      validateBoolean(form.isActive, 'Active account'),
+      validateBoolean(form.isRestricted, 'Restricted'),
+    )) return;
 
     setSaving(true);
     try {
@@ -246,14 +249,15 @@ export function UsersManagement() {
           <input
             id="users-search"
             placeholder="Name or email..."
+            maxLength={LIMITS.search}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && fetchUsers()}
+            onChange={(e) => setSearch(limitSearch(e.target.value))}
+            onKeyDown={(e) => e.key === 'Enter' && checkAll(validateSearch(search)) && (page === 1 && query === search ? fetchUsers() : (setPage(1), applyQuery()))}
           />
         </div>
         <div>
           <label htmlFor="users-role">Role</label>
-          <select id="users-role" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
+          <select id="users-role" value={roleFilter} onChange={(e) => { if (!checkAll(validateOption(e.target.value, ['user', 'admin'], 'Filter', { required: false }))) return; setRoleFilter(e.target.value); setPage(1); }}>
             <option value="">All roles</option>
             <option value="user">User</option>
             <option value="admin">Admin</option>
@@ -261,14 +265,14 @@ export function UsersManagement() {
         </div>
         <div>
           <label htmlFor="users-status">Status</label>
-          <select id="users-status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+          <select id="users-status" value={statusFilter} onChange={(e) => { if (!checkAll(validateOption(e.target.value, ['active', 'inactive'], 'Filter', { required: false }))) return; setStatusFilter(e.target.value); setPage(1); }}>
             <option value="">All status</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
         </div>
         <div className="users-filters-grid__action">
-          <button type="button" className="btn-primary" onClick={() => { setPage(1); fetchUsers(); }} style={{ width: '100%' }}>
+          <button type="button" className="btn-primary" onClick={() => { if (!checkAll(validateSearch(search))) return; (page === 1 && query === search ? fetchUsers() : (setPage(1), applyQuery())); }} style={{ width: '100%' }}>
             Apply
           </button>
         </div>
@@ -316,6 +320,9 @@ export function UsersManagement() {
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           placeholder="Jane Doe"
+          required
+          minLength={LIMITS.nameMin}
+          maxLength={LIMITS.nameMax}
           style={{ marginBottom: 12 }}
         />
 
@@ -325,6 +332,8 @@ export function UsersManagement() {
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
           placeholder="jane@example.com"
+          required
+          maxLength={LIMITS.email}
           style={{ marginBottom: 12 }}
         />
 
@@ -334,8 +343,10 @@ export function UsersManagement() {
             <PasswordInput
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="Min. 6 characters"
-              minLength={6}
+              placeholder={NEW_PASSWORD_PLACEHOLDER}
+              required
+              minLength={LIMITS.passwordMin}
+              maxLength={LIMITS.passwordMax}
               style={{ marginBottom: 12 }}
             />
           </>

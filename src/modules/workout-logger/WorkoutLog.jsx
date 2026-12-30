@@ -28,6 +28,8 @@ export function WorkoutLog() {
   const [weekModalMode, setWeekModalMode] = useState('bulk');
 
   useEffect(() => {
+    // The live log mounts after plans load; request its data now so it shares one call.
+    if (initialMode === 'live') fitnessApi.getTodaySessionSummary().catch(() => {});
     fitnessApi.getPlans()
       .then((res) => {
         const configured = filterConfiguredPlans(res.data || []);

@@ -1,3 +1,4 @@
+import { checkAll, validateEmail } from '../../common/utils/validation.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,9 +13,10 @@ export function ForgotPasswordPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!checkAll(validateEmail(email))) return;
     setLoading(true);
     try {
-      const res = await websiteApi.post('/auth/forgot-password', { email });
+      const res = await websiteApi.post('/auth/forgot-password', { email: email.trim() });
       toast.success(res.data[0]?.message || res.message);
     } catch (err) {
       toast.error(err.message);
@@ -27,7 +29,7 @@ export function ForgotPasswordPage() {
     <AuthLayout kind="recovery" title={section?.title || 'Reset Password'} subtitle={section?.subtitle || "We'll send you a recovery link"}>
       <form onSubmit={handleSubmit} className="ua-form" aria-busy={loading}>
         <AuthField label="Email">
-          <input type="email" name="email" autoComplete="email" placeholder={content.emailPlaceholder || 'you@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" name="email" maxLength={254} autoComplete="email" placeholder={content.emailPlaceholder || 'you@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} required />
         </AuthField>
         <button type="submit" className="ua-submit" disabled={loading}>
           {loading ? (content.submitLoading || 'Sending...') : (content.submitLabel || 'Send Reset Link')}

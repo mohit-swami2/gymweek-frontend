@@ -1,3 +1,4 @@
+import { LIMITS, limitSearch } from '../../common/utils/validation.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, Search, Dumbbell, Info } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -167,8 +168,9 @@ export function ExercisePickerModal({
               type="search"
               aria-label="Search exercises"
               placeholder="Search by name, equipment, or movement..."
+              maxLength={LIMITS.search}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => setSearch(limitSearch(e.target.value))}
             />
           </div>
 

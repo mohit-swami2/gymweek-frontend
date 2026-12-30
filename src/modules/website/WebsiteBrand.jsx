@@ -1,10 +1,12 @@
+import { safeUrl } from '../../common/utils/sanitize.js';
 import { Link } from 'react-router-dom';
 import { Dumbbell } from 'lucide-react';
 import { navLinkTo, scrollToSection } from './navUtils.js';
 
-export function WebsiteLink({ href, children, className, onClick, ...props }) {
+export function WebsiteLink({ href: rawHref, children, className, onClick, ...props }) {
+  const href = safeUrl(rawHref);
   if (href && /^(https?:\/\/|mailto:|tel:)/i.test(href)) {
-    return <a href={href} className={className} onClick={onClick} {...props}>{children}</a>;
+    return <a href={href} className={className} onClick={onClick} {...props} {...(props.target === '_blank' ? { rel: 'noopener noreferrer' } : {})}>{children}</a>;
   }
   const handleClick = (event) => {
     onClick?.(event);
